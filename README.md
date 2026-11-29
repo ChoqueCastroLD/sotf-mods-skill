@@ -14,6 +14,8 @@ It is written for AI coding agents (Claude Code and others) but reads fine as a 
 
 Facts were checked against RedLoader 0.8.6 and the current Steam build of the game, in the running game or in the SDK source. Anything that could not be verified is marked as such.
 
+**New to modding?** Start with [GUIDE.md](GUIDE.md): one document, written for people, that walks through the whole process from installing the loader to publishing and maintaining a mod.
+
 ## Install
 
 ### Claude Code
@@ -33,6 +35,7 @@ Point the agent at `SKILL.md` (for example from your `AGENTS.md` or system promp
 ## Layout
 
 ```
+GUIDE.md                 the whole process in one document, for human readers
 SKILL.md                 entry point: golden rules, workflow, quality bar, index
 references/
   01-prerequisites.md    game, RedLoader, tools

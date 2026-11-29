@@ -93,7 +93,7 @@ ItemTools.RegisterItem(item);
 
 - `new ItemTools.ItemBuilder(model, item).SetupPickup(model)` clones the DeerHide pickup. The clone stays active in the scene: deactivate it and `DontDestroyOnLoad` it.
 - The pickup prefab has a `BoltEntity` (`CoopDynamicPickUp`): in multiplayer a cloned pickup needs its own registered prefab id ([07](07-multiplayer.md#custom-bolt-prefabs)).
-- Plural in the HUD: `item._uiData._titlePlural` + `LocalizationTools.ItemsTable.AddEntry($"I_{id}_PLURAL", text)`; without an entry the game appends "s".
+- Plural in the HUD: `item._uiData._titlePlural` + `LocalizationTools.ItemsTable.AddEntry($"I_{id}_PLURAL", text)`; without an entry the game appends "s". The published mods also set `I_{id}` (title) and `I_{id}_DESC` (description) in the same table for translated names.
 - Collect from code: `PickUp.Collect()` (runs on the player who picks up). Pickup sound: `GetPickupPrefab(id).GetComponent<PickUp>()._onPickupAudioEvent`.
 - Show a vanilla model without a new item: `ItemTools.GetPickupPrefab(id).GetComponent<PickUp>()._itemRenderable`, instantiate under your root, remove its colliders.
 

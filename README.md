@@ -10,6 +10,7 @@ It is written for AI coding agents (Claude Code and others) but reads fine as a 
 - multiplayer (Photon Bolt), performance
 - testing in the real game (test loop, live hot-loading, input simulation, screenshots, multiplayer)
 - quality and design, publishing on sotf-mods.com, maintenance
+- five open-source example mods, with a dictionary of the techniques each one uses and links to the methods that implement them
 
 Facts were checked against RedLoader 0.8.6 and the current Steam build of the game, in the running game or in the SDK source. Anything that could not be verified is marked as such.
 
@@ -46,6 +47,7 @@ references/
   10-quality-and-design.md
   11-publishing.md       sotf-mods.com
   12-maintenance.md
+  13-example-mods.md     technique dictionary of five open-source mods
 templates/               a minimal mod project (csproj, targets, manifest, mod, network event, README/CHANGELOG)
 scripts/
   sotf-test.sh           launch/watch/stop tagged test instances (Git Bash)

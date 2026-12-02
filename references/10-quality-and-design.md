@@ -12,6 +12,10 @@ Sons of the Forest has almost no HUD and no magic. Match that.
 - Use the game's own **interaction icons** (LinkUi: take, use, open, swap) instead of custom text prompts ([04](04-game-api-cookbook.md#native-interaction-icons-linkui)).
 - Feedback that something can't happen: a vanilla "fail" sound or simply nothing, not a paragraph.
 
+- **Scenery stays scenery.** A wreck (a burnt golf cart, a broken kayak) that suddenly drives breaks the world. Make functional only the props that look like they could work.
+- **Retire what is not up to the rest.** If one part of a mod (a vehicle, a mode) can't be made as good as the others, switch it off and leave it out of the listing rather than ship it half done. Keep the code behind a flag so it can come back.
+- Controls a player needs while doing something (driving, working a machine) can be shown, briefly and in the game's style: a small box listing only the keys that apply now, with the player's own bindings and in their language, gone the moment they stop. A gauge on the machine itself (fuel, mode) beats a HUD number.
+
 ## Use the game's own assets
 
 - Compose models from vanilla parts (sticks, rope, rocks, bones, structure pieces) and tint with the game's own shader rules ([04](04-game-api-cookbook.md#rendering-and-materials)). They match the art style and lighting for free.
@@ -39,6 +43,11 @@ Sons of the Forest has almost no HUD and no magic. Match that.
 - Use the SDK's settings UI (`SettingsRegistry.CreateSettings`) and config files, not custom menus.
 - Prefer the game's own input actions (respects rebinding) over new hotkeys. If you add a key, make it a `KeybindConfigEntry`.
 - Changing a setting at runtime should apply without a restart when possible.
+
+## Bosses and companions
+
+- Bosses never ragdoll: a ragdolled boss looks like a bug and can be pushed around. Give them a death of their own (crumble, burn, fall) and remove the body.
+- Never make a living Kelvin or Virginia ragdoll ([04](04-game-api-cookbook.md#actors-hiding-bodies-hitboxes-and-ragdolls)). Carry or fling them whole.
 
 ## Robustness
 

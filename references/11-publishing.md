@@ -54,6 +54,22 @@ It creates a draft, prints the site's **preflight** checks, and only submits wit
 
 Only the owner of a listing should create or change it. An agent should create drafts and upload versions only when the owner asked for it, and report the result.
 
+## Editing a listing through the API
+
+The full API is described at `https://sotf-mods.com/api/v2/openapi.json`. Things learned using it:
+
+| Task | Call | Notes |
+|---|---|---|
+| Valid tags | `GET /tags` | there is no "vehicles" tag; pick from the list |
+| Short description | field `shortDescription` | 200 characters at most |
+| Source link | field `sourceUrl` | clears the preflight's "no source" warning |
+| Change a draft | `PATCH /drafts/{id}` | **replaces the whole `data`**: always send the complete body, never a partial one |
+| Change a published listing's text | `PATCH /studio/mods/{id}` | partial: send only the fields you change (`shortDescription`, `descriptionMd`, `tagSlugs`, ...) |
+| Change a published listing's images | `PUT /studio/mods/{id}/media` | `{thumbnailMediaId, gallery: [{mediaId, alt, position}]}`. New images: upload with purpose `image` and use `upload.mediaId`. Existing images: the id is in each gallery URL (`/media/<uuid>/`). Images you leave out are removed |
+| Translations | `/studio/mods/{id}/translations` | an API key may lack the scope (403); then edit them on the site |
+
+When a feature leaves the mod, take its photos and text out of the README, the description and the gallery in the same release.
+
 ## Rate limits
 
 - `429` comes with `Retry-After` (seconds); the scripts wait and retry.

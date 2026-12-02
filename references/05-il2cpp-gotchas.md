@@ -108,6 +108,9 @@ var t = AppDomain.CurrentDomain.GetAssemblies().First(a => a.GetName().Name == "
 | Probe changes `LocalizationSettings.SelectedLocale` | the player's own game opens in that language | restore + `PlayerPrefs.Save()` |
 | `PlaceStructureNode` from code | `InputState.StructureCrafting` stays on, player stuck | restore with `GetState`/`SetState` |
 | Release build pdb path | your Windows user name inside the dll | `DebugType none` in Release ([02](02-project-setup.md#release-packaging)) |
+| C# cast of a wrapper to a subtype, e.g. `(RectTransform)transform` | `InvalidCastException` | `GetComponent<RectTransform>()` or `.TryCast<T>()` |
+| `wrapperA != wrapperB` to check "still the same object" | always true, so the code re-runs every time | compare `.Pointer` |
+| `FindObjectsOfType` to find props | inactive objects are skipped | `Resources.FindObjectsOfTypeAll<Transform>()` once, filtered by `gameObject.scene` |
 
 ## Native crashes
 

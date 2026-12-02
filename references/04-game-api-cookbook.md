@@ -17,6 +17,7 @@ Contents: [Player](#player) · [Inventory](#inventory) · [Items](#items) · [Cr
 | `Vitals` | `SetHealth(f)`, `SetStamina(f)`, `SetFullHealth()`, `SetFullness(...)`, `SetHydration(...)` |
 | `FpCharacter` | `SetWalkSpeed(f)`, `SetRunSpeed(f)`, `SetSuperJump(f)`, `SetIsInMidAction(bool)` |
 | `RobbyInteraction` | the player's tactipad (`PlayerRobbyInteraction`) |
+| `Stats.IsRecoveringFromAction` | true for a moment on **every melee swing**, not only while getting up after a knockdown. Never read it alone as "the player is down"; count it only while the player was already down |
 | static `TeleportTo(Vector3[, Quaternion])`, `SetLookRotation(...)`, `SetMenuLock(bool enable, bool pauseGame)` | signatures verified; behavior of `TeleportTo` not tested |
 
 - Simple teleport: `LocalPlayer.Transform.position = pos`. Into caves/bunkers use `TheForest.DebugConsole.Instance._gotoCoords("x y z")`: it loads the interior; a direct position change leaves you outside the cave streaming.
@@ -180,6 +181,8 @@ loop.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT); loop.release();
 - Sounds the game started itself (animation events, vanilla actions) can be found and stopped: `fmod.GetEventDescription(path, false)`, then `desc.getInstanceCount(out n)` / `desc.getInstanceList(out arr)`, and `stop` the instances.
 - **Reusing a vanilla animation for another purpose** (an animator bool + `FpCharacter.SetIsInMidAction(true)`) usually also plays the vanilla action's sound events. To silence them, take the instance list of that event before triggering the animation, take it again right after, and stop only the new handles.
 - Custom audio files: `SoundTools.RegisterSound` ([03](03-sdk-api.md#soundtools)).
+- Engines: the golf cart's motor event is an electric hum with no rpm parameter (only `Motor_Load` and `GolfCart_Velocity` 0..1). For a combustion engine use the heavy cannibal's engine loop (`mutant_heavy_engine_idle_loop`, find its full path with `DumpAllEvents`); the outboard's own loop is `BoatEngine._idleEngineEvent`.
+- **Check loudness without ears**: `instance.getChannelGroup(out var g)` then `g.getAudibility(out var a)` gives the final audibility after distance and mixing. Compare it with a vanilla loop at the same distance. For a real check, record the PC output (WASAPI loopback, e.g. Python `soundcard`) and A/B your sound on and off against the game's ambience. Master-bus metering from a mod returned nothing. Timbre still needs a human ear.
 
 ## Particles and impacts
 
@@ -205,6 +208,8 @@ loop.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT); loop.release();
 - Grass: **never call `AdvancedTerrainGrass.GrassManager.RemoveGrass`**, it edits the terrain detail data for good. The game hides grass by rendering `GrassProjectorRemoveGrass` meshes into an ortho texture around the camera. `EnvironmentCleanupManager.ClearGrass(tr, size)` is temporary (one frame, ~20 m range, one call per frame). Persistent: the planter prefab has a disabled `GrassRemover` MeshRenderer; enable a copy at ground height, scaled to your footprint.
 - Distance activators (`Sons.Utils.DistanceActivationBase`) cache position in `OnEnable` (move objects while inactive); renderers turn on within `_activeRadius` (20 m) and off past `_radius` (50 m).
 - Bunker interiors only render after entering through the door.
+- **Waves**: the sea has real swell. `var h = new Crest.SampleHeightHelper(); h.Init(pos, minLength, false, null); h.Sample(out float height, out Vector3 normal)` gives the wave height and slope at a point (re-`Init` each time you sample a new point). A floating hull that uses the flat sea level (`WaterUtilities`) hovers above or sinks into the waves. Sample at the hull's centre and again ahead of the bow to lift the nose over a crest.
+- Objects that are not active (props switched off by distance, unused prefabs in the scene) are missed by `FindObjectsOfType`. Use `Resources.FindObjectsOfTypeAll<Transform>()` **once**, filtered by `gameObject.scene` (assets have no valid scene) and name, then cache ([08](08-performance.md)).
 - Time: `VailWorldSimulation.TimeInHours`. Seasons are 5 days; `SeasonsManager.LockSeason(s)`, restore with `LockSeason(prev); UnlockSeason()`.
 
 ## Input
@@ -246,6 +251,10 @@ loop.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT); loop.release();
 - Offscreen HDRP render (icons): instantiate the pickup prefab under an inactive holder, `ItemRenderable._useSheenMaterial = false`, reparent active, wait for a `Renderer`. Camera: `CopyFrom(Camera.main)`, add `HDAdditionalCameraData` and copy it from the main camera, `clearColorMode = Color`, `cullingMask = 1 << 31` (model on layer 31), `targetTexture`, `enabled = false`, `Render()` over several frames, then `ReadPixels`.
 - Trajectory-style line: copy the `LineRenderer` of item 474's `RangedWeapon._trajectoryPathPrefab`. Set width with a constant `widthCurve` (1,1) + `widthMultiplier`; setting `startWidth` afterwards breaks it.
 - Screenshots: `ScreenCapture.CaptureScreenshot(path)`. For a custom view create your own `Camera` with a higher `depth` and `cullingMask = Camera.main.cullingMask`.
+
+- **Self-lit screen** (a gauge or monitor on a machine): a `Quad` with an `HDRP/Unlit` material, the picture in `_UnlitColorMap` and also in `_EmissiveColorMap` (keyword `_EMISSIVE_COLOR_MAP`), `_EmissiveColor = Color.white * 900`, `_EmissiveExposureWeight = 1`. Draw into a `Texture2D` (`FilterMode.Point`) with `SetPixels32` + `Apply(false)`, and only when what it shows changes. It reads in a dark cab and in daylight. Lit shaders such as the eye shader cannot emit (no `_EMISSIVE_COLOR` keyword): a glow needs an unlit HDR mesh.
+- The fur shader's gloss property is `Smoothness` (no underscore, default 0.85). Lower it on a custom furry model or it sparkles.
+- Photos with the real game render (sea, fog, exposure): a second `Camera` with `CopyFrom(Camera.main)`, a copied `HDAdditionalCameraData`, a higher `depth`, every `Canvas` disabled for the shot, then `ScreenCapture`. For close detail checks (eyes, a model's parts) render your own camera into a `RenderTexture` instead: the player's camera keeps landing inside fur or terrain.
 
 ## Localization
 
@@ -292,6 +301,34 @@ Item 517, `CookingPotController`:
 - What's in the pot: `_module.Recipe` (`StatRecipe`, null when empty). Water is `CleanWater` or `DirtyWaterStatRecipe` (check `Recipe.name`).
 - `OnDumpOut` fires on the button press. To tell a tap from a hold, start a coroutine there that waits ~0.25–0.3 s while `SecondaryAction.IsPressed()`.
 
+## Vehicles and world props
+
+- Most big story props (excavators, boats, yachts, trailers, golf cart wrecks) live in the scene `SonsStorySpots`, as roots or under group objects (`Excavators`, `Yachts`). They are not static-batched: moving the placeholder moves model and colliders together.
+- Streamed props load their model through `Endnight.Rendering.AssetReferenceRenderable` on the placeholder. Far ones are switched off by a `Sons.DistanceActivatedGroup`; remove your GameObject from its `_targetGameObjects` list to keep it alive while you drive it away.
+- Pivots lie: a yacht's root is ~250 m from its hull. Use a child that sits on the model (`YachtDistanceLOD`) for position and bounds.
+- Some props start wedged in merged rock colliders (`MergedCollisionPartNNN`) or with a buried keel. Ignore the colliders touched where you found the prop until it is clear of that spot.
+- Models that look articulated often are: the excavator is `...BottomAMeshLOD0` > `MainExcavatorMeshLOD0` > `BoomMeshLOD0` > `ArmMeshLOD0`, while cab interior, lamps and collision are siblings of the main mesh, so rotate every non-"Bottom" child about the main mesh's local position. Parts that are one fused mesh (a yacht's two steering wheels, track belts) cannot move: hide that renderer and draw procedural replacements.
+- A kinematic rig is far easier to sync than physics: keep your own position, yaw and speed, and set the transform. **Keep the heading in a yaw field**: deriving it from a tilted object's `eulerAngles` every frame drifts and flips.
+- Trees: only the host fells them (`TreeSwapper.InstantCutForceFall`); the game syncs the fall. A felled tree bursts into 100+ physics pieces: budget how many your feature fells ([08](08-performance.md)).
+- Terrain holes: the shovel's `CreateTerrainDigHole` only works through the held shovel's own controller. The `ShovelAnimController` you can find from a mod is a prefab asset, and holes made through it land at the world origin. Building dig nodes by hand (`SetPositionNormal`, `RegisterLocation`, `AddToClusters`) was discarded by the game. Treat digging from a mod as not possible.
+- There is no gasoline item in the game. Joyride uses vodka (414) as fuel.
+
+## Seats, poses and hand IK
+
+- Player sitting poses are animator bools: `DrivingGolfCart`, `PassengerGolfCart`, `sittingBool`, `couchBool`. They only show with the `fullBodyActions` layer weight at 1, set every `LateUpdate`. `sittingBool`/`couchBool` only hold while the player is grounded; on a moving seat use the golf cart poses. Hips sit ~0.86 m (cart poses, feet 0.37 m) or ~0.66 m (`sittingBool`) above the root.
+- **Steady seated camera**: if you put the player on a moving seat every frame while physics still pulls it down, the camera shakes and sinks. While seated, hold the body: `FpCharacter.SetDisabledGravity(true)`, `fallShakeBlock = true`, and on the player's `Rigidbody` zero the velocity, set `isKinematic = true` and `interpolation = None` (restore all of it when the player gets off).
+- Kelvin and Virginia: the `SitChair` bool plus holding their brain (prefix `ChooseNextAction`). Their root is at their feet: seat them ~0.57 m above the player's seat root.
+- Hands on controls: `IkTargetsController` is on a **child** of the player (`TryFindFor` on the root fails). `BeginHandIK(0, 0.3f, Vector3.zero, Quaternion.identity, right, true, 1, grip)` plus `SetLeftElbowTarget` / `SetRightElbowTarget`. The game drops the IK whenever it likes: re-assert it about twice a second, and compare the current grip with yours by `.Pointer` (an Il2Cpp wrapper `!=` is always true, which re-grabs every time).
+
+## Actors: hiding bodies, hitboxes and ragdolls
+
+- Hide an actor's body without fighting LOD, culling or the death ragdoll: set `Renderer.forceRenderingOff` on every renderer. Nothing in the game touches that flag.
+- Actor bodies are **pooled**. Restore a hidden body only once the game has taken it back (inactive, destroyed, or a new world `UniqueId` / Bolt id); restoring earlier shows the actor on clients and on corpses.
+- `InstantSpawnActor` snaps to the navmesh: you cannot spawn a body out of sight under the ground.
+- Hits on a custom model: **move the actor's own `DamageNode` objects** (`headCollision`, `BodyCollision`, ...) onto your model's bones, and put them back on release. DamageNodes you create yourself get melee hits but no bullets: bullets need the game's `BallisticObject` and its node map. Damage still arrives through the actor's `ServerProcessImpact` on the host. `IImpactData.IsPlayer` reads false in node callbacks, so don't filter on it.
+- Never `SetRagdoll(true)` a living Kelvin or Virginia: `IsDead()` stays true for good. Carry them whole with their trigger colliders muted instead.
+- The game's ragdolls can be thrown: the real bones are the non-kinematic **active** rigidbodies; the hitboxes are kinematic and some idle at the origin. The deer ragdoll spawns far away, so move it first.
+
 ## Useful ids
 
-Resin 390, Stick 392, Rock 393, Rope 403, Bone 405, CircuitBoard 416, Wire 418, DuctTape 419, Raw meat 433, Fish 436, CraftedClub 477, SeveredHead 482, Shovel 485, CookingPot 517, GolfBall 524, TechMesh 553, SolarPanel 634, LightBulb 635, Stone 640, DeerHead 651, GolfCartBattery 661, Pickaxe 663, Log 78, DeerHide 472, CraftedSpear 474, CraftedBow 443, Tactical axe 379. `ItemTools.Identifiers` in the SDK has named constants for every vanilla item. Recipes: Bone Chair 25, PlanterFloor 40, LegLamp 85.
+Vodka 414, Resin 390, Stick 392, Rock 393, Rope 403, Bone 405, CircuitBoard 416, Wire 418, DuctTape 419, Raw meat 433, Fish 436, CraftedClub 477, SeveredHead 482, Shovel 485, CookingPot 517, GolfBall 524, TechMesh 553, SolarPanel 634, LightBulb 635, Stone 640, DeerHead 651, GolfCartBattery 661, Pickaxe 663, Log 78, DeerHide 472, CraftedSpear 474, CraftedBow 443, Tactical axe 379. `ItemTools.Identifiers` in the SDK has named constants for every vanilla item. Recipes: Bone Chair 25, PlanterFloor 40, LegLamp 85.

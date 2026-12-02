@@ -24,7 +24,9 @@ The game already runs close to the limit on many PCs. A mod that costs 1 ms per 
 7. **Don't repaint UI that didn't change.** Compare the new state with the last one per element. Moving elements go on their own nested `Canvas`.
 8. **Allocate nothing in hot paths**: no LINQ, no closures, no string formatting per frame. Reuse lists and arrays (`Physics.RaycastNonAlloc`, `Physics.OverlapSphereNonAlloc`; both are in the interop, test them once since some physics queries are stripped natively).
 9. **Network on change, not on a timer** ([07](07-multiplayer.md)).
-10. **Prefer the game's callbacks over polling input**: if you must read input every frame, read the game's `InputAction` (`WasPressedThisFrame`), which is cheap, and return early when `!LocalPlayer.IsInWorld`.
+10. **Budget expensive world effects.** A felled tree bursts into 100+ physics pieces: allow a couple, then one every few seconds. A custom furry model's hair cards were 86% of its triangles; halving them was invisible in game.
+11. **Never `FindObjectsOfType<MeshRenderer>`** (or any renderer type) at runtime: it froze the game for 1-2 s.
+12. **Prefer the game's callbacks over polling input**: if you must read input every frame, read the game's `InputAction` (`WasPressedThisFrame`), which is cheap, and return early when `!LocalPlayer.IsInWorld`.
 
 ## Pattern
 
@@ -62,6 +64,8 @@ The template's `Tick` in [`templates/MyMod.cs`](../templates/MyMod.cs) follows t
 - Memory: watch the process commit in Task Manager while repeating an action; a steady climb is a leak (objects or textures created and never destroyed).
 - **Measure in a clean state.** Other heavy processes on the machine (builds, a second game copy, encoders) inflate frame times. Compare mod on vs off in the same session, same place, same view.
 - Example: a pouring effect (particles + sound) cost 0.3–0.7 ms per frame while active. Creating its `ParticleSystem` the first time took ~15 ms, so it is created lazily on first use and cached, never per pour.
+
+A game running in the background (a dev instance without focus) is capped at about 30 fps, so frame times measured there are not real. Measure with the game focused.
 
 ## Hot loops
 

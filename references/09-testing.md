@@ -75,6 +75,9 @@ Facts:
 - The live script can reference `public` members of your mods (`Mods/*.dll`).
 - Large probes (hundreds of lines, many patches) can kill the game with `Internal CLR error`. After ~30 reloads in one session coreclr may crash: restart then.
 - Don't build recipes or patch `LayoutItem` / `AssetReferenceRenderable` live ([05](05-il2cpp-gotchas.md)).
+- The live script compiles its **own copy** of any source file you include from your mod, so its statics are not the mod's. To read or set the running mod's state, use reflection on the mod's assembly (`typeof(MyMod.SomeType).Assembly.GetType(...)`), or reference the mod dll and touch only `public` members.
+- **Tune with the game open.** Make offsets, speeds and volumes `public static` in the mod, and let a live script set them from a small text file (`Name=x,y,z`) it reads on every run. Seat positions, hand grips and panel placement are then tuned in seconds instead of one restart (2-4 minutes, more in co-op) per try. Batch code changes before a restart.
+- Measure model parts with orthographic views: a live camera set to `orthographic` with a known `orthographicSize`, looking down each axis, gives sizes in metres from a screenshot.
 - **Don't use RedLoader's own script loader** (`enable_script_loader`, `Scripts/` + `RedScript`): it requires a pdb, and with one it crashed at startup with `Internal CLR error (0x80131506)` in `RedScriptManager.GetTypesSafe`.
 
 ## Driving the game
@@ -113,6 +116,11 @@ InputSystem.QueueStateEvent(Mouse.current, new MouseState());
 - From outside: [`scripts/winshot.ps1`](../scripts/winshot.ps1) captures the game window with `PrintWindow` (`sotf-test.sh shot`).
 - Bunker interiors only render after entering through the door: use outdoor spots for visual checks.
 - Look at your screenshots. "The log says it worked" and "it looks right" are different checks.
+- For detail checks (a model's eyes, a screen on a machine) render your own camera into a `RenderTexture` and save that: shots from the player's camera keep landing inside fur, foliage or terrain.
+
+### Sound
+
+Loudness can be checked without a human: `EventInstance.getChannelGroup` + `getAudibility` gives the final level after distance and mix, and a WASAPI loopback recording of the PC output (Python `soundcard`) with your sound switched on and off gives the dB difference over the game's ambience. Leave timbre ("does it sound right?") to a person.
 
 ## Multiplayer tests
 
@@ -122,6 +130,12 @@ You need a host and a client. Options, from easiest:
 2. **A second PC or a second Steam account** joining normally. The most realistic.
 3. **Two copies of the game on one PC** (advanced): a hard-linked copy of the game folder runs as the client in `-batchmode` with `-logFile <path>` (`-nographics` crashes on world load), the host starts first through Steam. Because both copies use the same Steam account, this needs a test-only mod that connects Bolt over plain UDP and accepts the duplicated SteamID; the stock game won't do it. Two instances need a lot of VRAM: lower `QualitySettings.globalTextureMipmapLimit` (e.g. 3) on both before loading the world, Ultra Low graphics.
 4. **Local dedicated server** (app 2465200 via SteamCMD): mods need `platform` `Universal`; join by IP ([07](07-multiplayer.md#dedicated-servers)).
+
+Co-op test pitfalls:
+
+- Build the host's and the client's live scripts one after the other (about 15 s apart): parallel builds of the same project collide.
+- A headless client must stand near the host's action, or Bolt stops sending it the entities you are testing.
+- Turn godmode on on both sides first: a host that dies right after loading (cannibals, a fall, a save made in a dangerous spot) stops every in-world tick.
 
 What to check, every time:
 

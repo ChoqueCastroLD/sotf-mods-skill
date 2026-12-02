@@ -345,6 +345,7 @@ More: [05-il2cpp-gotchas](references/05-il2cpp-gotchas.md#harmony).
 9. **Avoid your own MonoBehaviour classes.** Injected classes are invisible to the game's garbage collector: objects they alone reference get freed and the game crashes natively minutes later. Use plain C# classes driven by the update loop, keep game objects in static lists, and use hooks to learn when objects appear.
 10. **Some Unity methods are stripped** from the game even though they compile. Calling one throws `NotSupportedException: Method unstripping failed`. Try it once and have a fallback.
 11. **Each interop call costs about 1 µs.** In loops, cache what you read.
+12. **A C# cast of a wrapper throws.** `(RectTransform)transform` fails: use `GetComponent<RectTransform>()` or `TryCast`. And `a != b` between wrappers is always true: compare `.Pointer`.
 
 More: [05-il2cpp-gotchas](references/05-il2cpp-gotchas.md).
 
@@ -680,6 +681,7 @@ Players decide in the first minute whether a mod feels like part of the game. So
 - **Small footprint.** No idle frame cost, no dependencies players have to hunt for.
 - **Write for players.** The README says what the mod does, how to use it in game, its settings, languages, multiplayer support and how to install it ([template](templates/README.template.md)). Screenshots show the feature in the world, in good light, without anyone's Steam name.
 - **Keep the code small and clear**: one feature per file, clear names, no dead code or leftover test code.
+- **Scenery stays scenery, and half-done features stay out.** Make functional only what looks like it could work, and switch off a part that can't reach the quality of the rest instead of shipping it.
 
 More: [10-quality-and-design](references/10-quality-and-design.md).
 
@@ -812,7 +814,7 @@ More: [12-maintenance](references/12-maintenance.md).
 
 ## 17. Learn from real mods
 
-These five mods are open source (MIT) and follow everything in this guide. Reading real, working code is the fastest way to learn.
+These seven mods are open source (MIT) and follow everything in this guide. Reading real, working code is the fastest way to learn.
 
 | Mod | What it shows |
 |---|---|
@@ -821,6 +823,8 @@ These five mods are open source (MIT) and follow everything in this guide. Readi
 | [Captives](https://github.com/ChoqueCastroLD/sotf-captives) | Taking control of an NPC's AI, root-motion walking, poses, a give-items bag, tactipad orders, a rope, snapshots and requests in multiplayer |
 | [Bring the Printer](https://github.com/ChoqueCastroLD/bringtheprinter) | Items with custom icons, a blueprint structure, electricity and wiring, reusing a real game device, Bolt prefabs, host-authoritative world state |
 | [Quick Inventory](https://github.com/ChoqueCastroLD/sotf-quick-inventory) | A full 2D UI: canvas, TextMeshPro, scrolling, drag and drop, crafting from code, taking over the inventory key, 16 languages |
+| [Cryptids of the Forest](https://github.com/ChoqueCastroLD/sotf-cryptids) | Bosses: a custom model on a borrowed, hidden actor body, hitboxes moved onto the model's bones, thrown ragdolls, budgeted tree smashing, host-driven fights in co-op |
+| [Joyride](https://github.com/ChoqueCastroLD/sotf-joyride) | Driving the game's own vehicle props: a kinematic rig, seats and poses for players and companions, hands on the controls, an excavator arm, boats on real waves, carried outboard motors, a controls legend and self-lit screens |
 
 [13-example-mods](references/13-example-mods.md) lists every technique these mods use, with links to the exact file and method.
 

@@ -153,6 +153,10 @@ bool IsPrefab(GameObject root) => root.scene.name == "DontDestroyOnLoad" && !(ro
 - Bolt calls `Attached()` on entity behaviours when the entity attaches to the network, after `Awake`. Hook both only if you guard against double work.
 - Host-only systems (growth timers, storage) sync on their own schedule (garden growth every 5 s); don't fight them from the client.
 
+- A player's Bolt id (`BoltEntity.networkId.PackedValue`) is the same on every peer, but **only for this session**. After a reload it points to nobody or to another player. Keep it in memory, never in `ICustomSaveable` data. World positions and world-sim `UniqueId`s are safe to save.
+- Clients see an actor the host drives as a plain Bolt entity. Find yours by its net id as soon as it exists (in `LateUpdate`) and hide or dress it at once, or clients see the vanilla body for a frame.
+- Bolt stops syncing far entities to a client. A test client must stand near the host's action.
+
 ## Saves in multiplayer
 
 - The host's save contains the world (`ICustomSaveable` data included).

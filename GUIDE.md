@@ -286,7 +286,12 @@ The golden rule: **never call an API you haven't seen** in a dump or in the runn
 
 SonsSdk and RedLoader are normal managed C#. Decompile them (`ilspycmd -p -o out "<GameDir>/_Redloader/net6/SonsSdk.dll"`) to see exactly what a helper does and when an event fires.
 
-### 5.4 Write it down
+### 5.4 Native code and other people's mods
+
+- The real method bodies are machine code in `GameAssembly.dll`. Tools like Cpp2IL, or Il2CppDumper with Ghidra, turn one method at a time into readable pseudocode. Use them only when names and probes aren't enough, and confirm what you conclude in the game.
+- Before installing or hosting someone else's mod, decompile it with ilspycmd and search for network, file, process, registry and hidden-code calls (base64, `Assembly.Load`, `DllImport`). A gameplay mod needs none of them. The checklist is in [06](references/06-reverse-engineering.md#4-other-mods).
+
+### 5.5 Write it down
 
 Keep a notes file in your project with every fact you verified: the type, the field, what it does and how you checked. It is the cheapest way to never repeat an hour of searching.
 
@@ -499,6 +504,15 @@ The current language is `LocalizationSettings.SelectedLocale?.Identifier.Code`. 
 ### 8.12 Custom UI
 
 SonsSdk includes **SUI**, a UI toolkit for panels and settings, and you can also build Unity UI (canvas, TextMeshPro) yourself. Read the cookbook's [UI section](references/04-game-api-cookbook.md#ui) before your first panel: `RegisterNewPanel(id, true)` has an input-lock bug that leaves every key locked after the panel closes, and the fix is described there. Quick Inventory is a full example of a 2D UI.
+
+### 8.13 NPCs: armour, weapons and sleep
+
+- Cannibal armour lives in `NpcArmourSystem._armourSlots`. Show pieces one by one from the first tier that has a model, and never reset with `SetArmorLevel`, which removes the pieces already worn. A piece can break without any health lost, so hook `BreakArmorSlot` if you count pieces.
+- A weapon in an NPC's hand is an item model under the hand bone. It streams in with colliders: remove them a second later. Each model needs its own rotation.
+- The give-item bag only shows items that have a slot in it (for melee weapons, just the crafted axe and club). Offer a second way for other items, such as the one in the player's hand.
+- To let the player sleep next to friendly NPCs, hide them from `SleepingManager.InCombat` and from the near-enemy check.
+
+Details: [04](references/04-game-api-cookbook.md#npc-armour-and-held-weapons).
 
 ---
 

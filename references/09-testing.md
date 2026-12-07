@@ -122,6 +122,15 @@ InputSystem.QueueStateEvent(Mouse.current, new MouseState());
 
 Loudness can be checked without a human: `EventInstance.getChannelGroup` + `getAudibility` gives the final level after distance and mix, and a WASAPI loopback recording of the PC output (Python `soundcard`) with your sound switched on and off gives the dB difference over the game's ambience. Leave timbre ("does it sound right?") to a person.
 
+### Staging NPC photos
+
+For store screenshots and collages of NPCs (armour levels, weapons, squads), render your own camera into a `RenderTexture` from a live script:
+- Switch the actor's brain off, freeze the pose (hold one idle bool for a long time), clear any target it would turn to, and place it with `SetPositionAndRotation(pos, rot, true)`.
+- Exclude the player's layer from the camera mask and hide the player's renderers; include layer 28 if held item models should show.
+- Wait ~0.4 s after changing models or armour before rendering: models stream in.
+- Shoot one setting at a time in an empty spot and compose the grid outside the game (PIL), with labels.
+- Check bodies before a series: female bodies are topless at armour 0, so start a female row at the first armour level.
+
 ## Multiplayer tests
 
 You need a host and a client. Options, from easiest:
@@ -135,6 +144,7 @@ Co-op test pitfalls:
 
 - Build the host's and the client's live scripts one after the other (about 15 s apart): parallel builds of the same project collide.
 - A headless client must stand near the host's action, or Bolt stops sending it the entities you are testing.
+- A batchmode client can't equip, aim or open menus. Test its actions by calling your mod's own client request path from a live script through reflection (the same function the prompt calls), then check the host and the client logs.
 - Turn godmode on on both sides first: a host that dies right after loading (cannibals, a fall, a save made in a dangerous spot) stops every in-world tick.
 
 What to check, every time:

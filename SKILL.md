@@ -53,7 +53,7 @@ Everything in this skill was verified in the running game or in the SDK source u
 
 ### 5. Implement ([04](references/04-game-api-cookbook.md))
 
-The cookbook has verified recipes for: player and inventory (without the 3D mat too), cloning and registering items, inventory/held/pickup models, crafting, custom blueprint structures (with the mandatory SDK crash pin), damage and power, FMOD sound, particles, ballistic throws, water/ground/grass queries, input, LinkUi prompts, SUI and runtime UI, materials and offscreen renders, localization, Vail AI, Kelvin/Virginia interactions, gardening, the cooking pot, and common item ids.
+The cookbook has verified recipes for: player and inventory (without the 3D mat too), cloning and registering items, inventory/held/pickup models, crafting, custom blueprint structures (with the mandatory SDK crash pin), damage and power, FMOD sound, particles, ballistic throws, water/ground/grass queries, input, LinkUi prompts, SUI and runtime UI, materials and offscreen renders, localization, Vail AI (and how activation/culling works), NPC armour, held weapons and sleeping near NPCs, Kelvin/Virginia interactions, gardening, the cooking pot, and common item ids.
 
 Harmony: static patch classes, `nameof()`, prefix/postfix only, filter by your ids first ([05](references/05-il2cpp-gotchas.md#harmony)).
 
@@ -120,7 +120,7 @@ To see a technique inside a complete, published mod, look it up in the example m
 | [03-sdk-api](references/03-sdk-api.md) | SonsMod lifecycle, receivers, SdkEvents, logging, commands, paths, config, saving, command line, ItemTools, SoundTools, LocalizationTools, AssetLoaders, blueprints, SUI |
 | [04-game-api-cookbook](references/04-game-api-cookbook.md) | verified gameplay recipes (player, inventory, items, crafting, structures, sound, particles, throws, world queries, input, LinkUi, UI, rendering, localization, AI, NPC interactions, gardening, cooking pot, ids) |
 | [05-il2cpp-gotchas](references/05-il2cpp-gotchas.md) | wrappers, casts, delegates, coroutines, injected classes and GC bugs, Harmony, stripped/inlined methods, traps table, native crashes |
-| [06-reverse-engineering](references/06-reverse-engineering.md) | TypeDump, dnSpyEx/ilspycmd, `CallerCount`, interop naming, UnityExplorer, probes, console commands, enumerable data |
+| [06-reverse-engineering](references/06-reverse-engineering.md) | TypeDump, dnSpyEx/ilspycmd, `CallerCount`, interop naming, UnityExplorer, probes, console commands, enumerable data, native bodies, reviewing other mods |
 | [07-multiplayer](references/07-multiplayer.md) | roles, host-authoritative design, `Packets` routing, deterministic visuals, Bolt events and prefabs, loading-time registration, scene entities, saves, dedicated servers |
 | [08-performance](references/08-performance.md) | measured costs, rules, hook + list pattern, hot loops, measuring |
 | [09-testing](references/09-testing.md) | safety rules, test loop, logs, test mods, live bridge, camera, input simulation, screenshots, multiplayer tests, release checklist |

@@ -52,6 +52,15 @@ public unsafe void CheckStructureImpact(Collider other)
 | `<Method>d__12` nested types | compiled coroutines/iterators |
 | `Il2CppSystem.*` types | the game's copy of the BCL (different from `System.*`) |
 
+### Native method bodies (not tried in this skill)
+
+When names and probes are not enough, the real logic can be read from `GameAssembly.dll` with the game's `global-metadata.dat`:
+
+- **Cpp2IL** outputs analysed pseudo-assembly (ISIL) and, for simple methods, approximate C#.
+- **Il2CppDumper** + **Ghidra** (or IDA) with the dumper's script names every function and gives readable pseudo-C.
+
+You get control flow and which fields a method reads, not the original C#. Work one method at a time (for example whether a check reads `_alwaysRelevant`) and confirm the conclusion in the running game. Never recompile: patch with Harmony. Someone else's "decompiled" `.cs` of the interop dlls is stubs only (`il2cpp_runtime_invoke`), not bodies.
+
 ## 2. Dynamic: the running game
 
 ### UnityExplorer
@@ -97,6 +106,7 @@ Don't run `Resources.FindObjectsOfTypeAll<Object>()`: it creates wrappers for ~2
 ## 4. Other mods
 
 - Read other mods' public API by referencing their dll from `Mods/` (`Private=false`) or by decompiling them with ilspycmd. Respect their licenses.
+- **Reviewing a mod before you install or host it.** Extract each zip into its own new folder (a mod is normally just `Mods/<Name>.dll` + `Mods/<Name>/manifest.json`; anything else needs a reason), decompile with `ilspycmd -p -o out <dll>` and search the source for: `Process`, `WebClient`/`HttpClient`/`UnityWebRequest`/`Socket` and URLs, `File.`/`Directory.`, `Registry`, `Environment.`, `Assembly.Load`, `FromBase64String`, `DllImport`/`Marshal`, `AppDomain`, `Reflection.Emit`, `PlayerPrefs`, `Application.OpenURL`. A gameplay mod needs none of these (reflection on game types is fine). Then list the Harmony targets and compare them with the description, and check the per-frame code for scene scans.
 - To find a type of another mod at runtime use `AppDomain.CurrentDomain.GetAssemblies()` ([05](05-il2cpp-gotchas.md#finding-types-at-runtime)).
 
 ## 5. Write it down

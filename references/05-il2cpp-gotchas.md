@@ -113,6 +113,11 @@ var t = AppDomain.CurrentDomain.GetAssemblies().First(a => a.GetName().Name == "
 | `wrapperA != wrapperB` to check "still the same object" | always true, so the code re-runs every time | compare `.Pointer` |
 | `FindObjectsOfType` to find props | inactive objects are skipped | `Resources.FindObjectsOfTypeAll<Transform>()` once, filtered by `gameObject.scene` |
 | `emission.rateOverTimeMultiplier` on a game particle system whose rate curve is 0 | nothing is emitted (0 × anything) | `emission.rateOverTime = new ParticleSystem.MinMaxCurve(v)`; other `MainModule` values through their `*Multiplier` properties ([04](04-game-api-cookbook.md#particles-and-impacts)) |
+| `CommandBuffer.SetViewProjectionMatrices(view, GL.GetGPUProjectionMatrix(proj, true))` | the image is flipped and the depth test reversed (near things hidden) | pass the raw `proj`: the command buffer converts it itself |
+| `CommandBuffer.ClearRenderTarget` colour vs vertex colours | with `.gamma` the clear came out lighter than vertex colours of the same value | pass the same linear value as the vertex colours, and check by sampling a screenshot |
+| `WorldObjectLocatorManager.RecordState` to fell a tree from code | only records the state; nothing changes in the world | `WorldObjectLocator.SetState(state, refresh, keepAlive, fromSave)` on the locator |
+| `mesh.vertices` / `colors32` / `triangles` read or written element by element | every access copies the whole array across interop | fill managed arrays or lists, assign once with `mesh.vertices = arr` |
+| Setting `outlineWidth` on a `TextMeshProUGUI` made in code | `NullReferenceException` (its material is not ready) | put the text on a dark plate, or set the outline later on a material copy |
 
 ## Native crashes
 

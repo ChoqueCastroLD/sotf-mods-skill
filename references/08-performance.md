@@ -12,6 +12,10 @@ The game already runs close to the limit on many PCs. A mod that costs 1 ms per 
 | `Resources.FindObjectsOfTypeAll<Object>()` | creates wrappers for every object; memory commit jumps by many GB. Never |
 | One Il2Cpp interop call (property get, method call) | ~1 µs |
 | UI refresh of 231 items, naive vs cached | 9.15 ms → 0.79 ms |
+| Unity struct maths through interop: `Vector3.Cross` + `normalized` + add | ~0.6 µs |
+| `Color.linear` / `Mathf.Clamp01` | ~0.3 µs / ~0.09 µs |
+| `transform.position` / `Terrain.SampleHeight` | ~0.47 µs / ~0.23 µs |
+| A mesh-building loop (128 m map chunk), Unity maths vs plain floats | ~3 ms → ~0.3 ms |
 
 ## Rules
 
@@ -72,6 +76,7 @@ A game running in the background (a dev instance without focus) is capped at abo
 - Rank candidates (nearest object, nearest target) by **squared distance**: `(a - b).sqrMagnitude` compared with `r * r`. No `Vector3.Distance`, no `Mathf.Sqrt`, no `OrderBy`/LINQ per frame.
 - Keep the best candidate in locals while iterating instead of building and sorting a list.
 - Cache `transform` positions you read many times per frame in a local.
+- In loops that run thousands of times (mesh building, per-vertex colours) do the maths on plain `float`s: under Il2CppInterop every `Vector3`, `Color` and `Mathf` method is a native call. Write cross products, dot products, lerps and clamps by hand, build colours with object initializers, and use a lookup table for sRGB → linear. Example: the Minimap mod's `World.cs` and `Chunks.cs` ([13](13-example-mods.md#minimap)).
 
 ## Startup
 

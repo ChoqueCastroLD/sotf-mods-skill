@@ -1,6 +1,6 @@
 # Example mods: a technique dictionary
 
-Eleven complete, published mods whose source is open (MIT), written with the rules in this skill. Use them as working references: when you need a technique, find it below, open the linked file, read the named class or method, and adapt it to your mod. Each entry lists the files, a table of techniques (what, where, how) and the lessons worth reusing.
+Twelve complete, published mods whose source is open (MIT), written with the rules in this skill. Use them as working references: when you need a technique, find it below, open the linked file, read the named class or method, and adapt it to your mod. Each entry lists the files, a table of techniques (what, where, how) and the lessons worth reusing.
 
 - Built for RedLoader 0.8.6 and the current game. The versions named here are the ones described; `main` may have moved on, so methods are named rather than line numbers.
 - Read the code before copying it. Ids, timings and offsets are tuned for that mod, and anything you reuse still follows the golden rules: verify the API, test in the real game, keep it multiplayer-safe ([SKILL.md](../SKILL.md)).
@@ -41,7 +41,7 @@ Eleven complete, published mods whose source is open (MIT), written with the rul
 | Dedicated server support | [Gone Fishing](#gone-fishing), [Bring the Printer](#bring-the-printer) |
 | World save and per-player save (`ICustomSaveable`), restoring lost structures | [Garden Beds](#garden-beds), [Bring the Printer](#bring-the-printer), [Captives](#captives), [Gone Fishing](#gone-fishing), [Cryptids of the Forest](#cryptids-of-the-forest), [Joyride](#joyride), [Drones](#drones) (a mod item kept in the hands across a save) |
 | Localization in up to 16 languages | [Garden Beds](#garden-beds), [Quick Inventory](#quick-inventory), [Joyride](#joyride), [Drones](#drones), [Wingsuit](#wingsuit) |
-| Hooks and caches instead of scans, throttled ticks, error dedupe | all eleven |
+| Hooks and caches instead of scans, throttled ticks, error dedupe | all twelve |
 | Tick at render start so visuals follow the hand | [Gone Fishing](#gone-fishing) |
 | Debug commands and test hooks | [Gone Fishing](#gone-fishing), [Bring the Printer](#bring-the-printer), [Captives](#captives), [Cryptids of the Forest](#cryptids-of-the-forest), [Joyride](#joyride), [Drones](#drones) (`drones_tune` for public statics) |
 | Generate a book page image with Pillow | [Bring the Printer](#bring-the-printer) |
@@ -82,6 +82,13 @@ Eleven complete, published mods whose source is open (MIT), written with the rul
 | Show another item's model as yours on the backpack and crafting mats, recolour it on the sheen shader | [Wingsuit](#wingsuit) |
 | Speed feedback: wind layers, field of view, camera shake, air streaks, near-miss whooshes | [Wingsuit](#wingsuit) |
 | Let other mods call yours without a reference (`AppDomain.SetData` with delegates) | [Wingsuit](#wingsuit) |
+| Draw your own 3D view into a texture with a `CommandBuffer` (no second camera), per-vertex-coloured meshes on a simple unlit shader | [Minimap](#minimap) |
+| Read every tree on the island once and keep it current from the game's own felled / regrown events | [Minimap](#minimap) |
+| Follow structures as they are built and torn down (`RegisterStructureCreatedAction`, `ScrewStructureManager.Register`) | [Minimap](#minimap) |
+| A panel inside the pause menu, with mouse input (click, drag, wheel) | [Minimap](#minimap) |
+| A bitmask of explored cells saved with the world and merged between players | [Minimap](#minimap) |
+| Move a vanilla HUD element out of the way and put it back exactly | [Minimap](#minimap) |
+| Cheap per-vertex maths: plain floats instead of `Vector3`/`Color` methods (each one is a native call) | [Minimap](#minimap) |
 
 ## Garden Beds
 
@@ -659,3 +666,43 @@ Craft a wingsuit (cloth, duct tape, rope) and carry it in the backpack. Fall fro
 - **Patch the class that implements the method.** A postfix on a base method that a subclass overrides never runs for that subclass.
 - **Check that a material can be an ingredient.** The tarp looked right for a cloth suit but is not a crafting material; the recipe changed to cloth, tape and rope.
 - **Make every number tunable from the console.** `wingsuit_tune` lists and sets every public static field; glide ratio, landing speeds and the pose were tuned with the game open.
+
+## Minimap
+
+A low-poly 3D minimap in the bottom-left corner that turns with the view and shows up when it helps (moving fast, a waypoint set, new ground found, a key tap). The pause menu shows the whole island beside its buttons: click for a waypoint, drag, zoom. A fog of war lifts as players explore; it is saved with the world and shared in multiplayer. Terrain, sea, lakes, every standing tree and what players built are drawn as simple meshes.
+
+**Repo** [ChoqueCastroLD/sotf-minimap](https://github.com/ChoqueCastroLD/sotf-minimap) · **Version** 1.0.0 · **Multiplayer** every player needs it; explored ground and waypoints are shared. Also works in single player.
+
+**Files**:
+- [`Mod.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Mod.cs): the entry point, `ICustomSaveable` for the fog and waypoint, settings, debug commands (`minimap_reveal`, `minimap_fog_reset`, `minimap_waypoint`, `minimap_stats`, `minimap_tune`).
+- [`Core.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Core.cs): boot, enter/leave the world a moment after it is ready, the tick, pause menu events, error dedupe.
+- [`Render.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Render.cs): one `CommandBuffer` that draws the meshes into a `RenderTexture`, the time-of-day tint.
+- [`World.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/World.cs): terrain height, the palette, lighting and fog colours, all in plain float maths.
+- [`Island.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Island.cs): the coarse whole-island mesh in tiles, lakes found on a 16 m grid.
+- [`Chunks.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Chunks.cs): the detailed 128 m pieces near the player: ground and low-poly trees.
+- [`Trees.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Trees.cs): every tree from `WorldObjectLocator` data, by chunk, kept current by two patches.
+- [`Builds.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Builds.cs): built structures and placed items as boxes, from the game's created / registered events.
+- [`Fog.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Fog.cs): explored cells as bits in 32 × 32 blocks, stamping, merging, saving.
+- [`Hud.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Hud.cs), [`FullMap.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/FullMap.cs): the corner minimap and the pause-menu map, markers, labels, input.
+- [`Waypoints.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Waypoints.cs), [`Net.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Net.cs): waypoints and the route ribbon; fog blocks and waypoints over one `NetEvent`.
+- [`Shift.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Shift.cs): moves the game's pickup messages above the minimap and back.
+- [`Gfx.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Gfx.cs), [`Lang.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Lang.cs): procedural sprites (rounded panels, arrow, pin) and the hint in 16 languages.
+
+| Technique | Where | How it works |
+|---|---|---|
+| **Rendering** · A 3D view without a camera | [`Render.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Render.cs) `Render.Draw` | A `CommandBuffer` sets the render target, clears it, calls `SetViewProjectionMatrices(view, proj)` and `DrawMesh` for each piece, and runs with `Graphics.ExecuteCommandBuffer` only when the view moved or something changed, at most 30 times a second. No camera, no HDRP volume, no cost when hidden. |
+| **Rendering** · Meshes coloured per vertex | [`Chunks.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Chunks.cs) `Chunks.BuildGround`, `Chunks.BuildTrees`, [`World.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/World.cs) `World.Lit` | Flat-shaded triangles with the colour baked in (light from a fixed sun direction, slope, rock and sand by height and steepness). Fog of war repaints only the colour array of a mesh, never its shape. |
+| **World** · Trees from the locator data | [`Trees.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Trees.cs) `Trees.Build`, `Trees.Fill`, `Trees.Changed` | All ~167,000 trees read once at load a few thousand per frame into arrays by 128 m chunk, with their kind (conifer or broadleaf, size). Postfixes on `WorldObjectLocatorManager.RecordStateInternal` and `ApplyState` mark the chunk of a felled or regrown tree dirty. |
+| **World** · Structures as they change | [`Builds.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Builds.cs) `Builds.Init`, `Registered`, `Unregistered` | A scan at load, then `RuntimeStructureDatabase.RegisterStructureCreatedAction` and postfixes on `ScrewStructureManager.Register` / `Unregister`; at most two changed structures are rebuilt per frame. |
+| **Fog** · Bits, blocks, OR merge | [`Fog.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Fog.cs) `Fog.Stamp`, `Fog.Merge`, `Fog.Save` | 16 m cells, 1 bit each, in 128-byte blocks. Saved deflated and base64 in the world save. Merging is a bitwise OR, so order and repeats don't matter in multiplayer. |
+| **UI** · Inside the pause menu | [`FullMap.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/FullMap.cs) `FullMap.Open`, `FullMap.Input` | `SdkEvents.OnPauseMenuOpened` / `Closed` show a canvas panel beside the menu buttons; the Input System mouse gives click, right click, drag and wheel, and the ground under the cursor comes from a ray marched over the terrain. |
+| **UI** · When to show | [`Hud.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Hud.cs) `Hud.State` | Five times a second: hidden in the inventory, caves, when the HUD is off; up while fast, gliding or driving, with a waypoint, after finding new ground, or for a few seconds after a key tap (double tap pins it). Fades in and out. |
+| **Network** · Blocks until acknowledged | [`Net.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Net.cs) `Net.Tick`, `Net.Handle`, `Net.Hello` | A client resends the fog blocks it changed until the host's copy covers them; the host merges and passes them on. On join the host sends every non-empty block and every waypoint. |
+
+**Reusable lessons**
+- **Give `CommandBuffer.SetViewProjectionMatrices` the raw projection.** It converts to the GPU matrix itself; passing `GL.GetGPUProjectionMatrix` flipped the image and reversed the depth test.
+- **Measure colours on screen.** The `ClearRenderTarget` colour had to be the same linear value as the vertex colours, not `.gamma`; a pixel sample of a screenshot settled it.
+- **Each Unity struct method is a native call under Il2CppInterop.** `Vector3.Cross`, `normalized`, `Color.linear`, even `Mathf.Clamp01` cost 0.1–0.6 µs each. Plain float maths cut a chunk build from about 3 ms to 0.3 ms ([08](08-performance.md)).
+- **Wait for the game to tell you.** Trees and buildings are read once; after that only the game's own events change the map, so there is no polling.
+- **Load and draw in pieces.** Ground chunks are built nearest first, within 2 ms a frame, and freed far away; the map repaints only when the view moved or something changed.
+

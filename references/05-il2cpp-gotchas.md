@@ -75,6 +75,7 @@ static class BeforeStructuresLoad
 - **Inlined methods can't be patched.** IL2CPP inlines small methods into their callers: the patch applies, nothing ever calls it. Example: `weaponInfo.CheckStructureImpact`; patch `StructureDestructionManager.Damage` instead. If a patch never fires, check with a log line whether it is called at all, then patch the caller.
 - Every call to a patched method crosses from native into managed code. Patches on hot methods (per frame, per raycast) must be tiny: filter early, never allocate.
 - Prefer prefix/postfix. **Transpilers are risky**: you patch generated wrapper IL, not the native code.
+- **Keep parameters typed.** Patches that take `object[] __args` or `MethodBase __originalMethod` on Il2Cpp methods crashed the game; so did a prefix on a per-frame input method that threw every call. Declare the real parameter types (an Il2Cpp struct such as `Sons.Input.InputSystem.Action` works and its fields can be read), wrap the body in try/catch and log once.
 - Patches applied from a live-loaded probe stay active until the probe removes them. Patching `LayoutItem` / `AssetReferenceRenderable` methods or building recipes (`RecipeBuilder.BuildAndAdd`) live crashed the game: do those at mod load only.
 
 ### Harmony in hot-reloaded probes

@@ -43,14 +43,14 @@ Both scripts use `https://sotf-mods.com/api/v2` with the Python standard library
 | `zip`, `version`, `changelog` | first version |
 | `slug`, `name`, `short` | URL slug, display name, one or two sentences (mention multiplayer) |
 | `readme` | becomes the description. The script strips the H1 title and image lines (the site shows name and gallery separately) |
-| `category` | observed values: `gameplay`, `ui-hud` |
+| `category` | observed values: `gameplay`, `ui-hud`, `quality-of-life` |
 | `tags` | observed: `crafting`, `structures`, `co-op`, `inventory`, `localization` |
 | `license` | e.g. `mit` |
 | `multiplayerRole` | observed: `all_players` (every player needs it), `client_side` |
-| `dedicatedServer` | observed: `"unknown"` or `null` |
+| `dedicatedServer` | one of `"yes"`, `"no"`, `"partial"`, `"unknown"` (or `null`); anything else fails with 422 |
 | `images` | `[[path, alt], ...]`, the **first image is the thumbnail** |
 
-It creates a draft, prints the site's **preflight** checks, and only submits with `--submit` (or later with `submit <draftId>`). Read the preflight before submitting. New listings may go through review before they are public.
+It creates a draft, prints the site's **preflight** checks, and only submits with `--submit` (or later with `submit <draftId>`). Read the preflight before submitting. With `--submit` the result line (`submitted ...`) comes after the preflight; don't cut the output with `tail`, or a run that already published looks unfinished and a second run fails with `slug_taken`. A leftover draft is removed with `DELETE /drafts/{id}` and an empty JSON body (`{}`). New listings may go through review before they are public.
 
 Only the owner of a listing should create or change it. An agent should create drafts and upload versions only when the owner asked for it, and report the result.
 

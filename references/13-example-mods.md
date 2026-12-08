@@ -1,6 +1,6 @@
 # Example mods: a technique dictionary
 
-Eight complete, published mods whose source is open (MIT), written with the rules in this skill. Use them as working references: when you need a technique, find it below, open the linked file, read the named class or method, and adapt it to your mod. Each entry lists the files, a table of techniques (what, where, how) and the lessons worth reusing.
+Nine complete, published mods whose source is open (MIT), written with the rules in this skill. Use them as working references: when you need a technique, find it below, open the linked file, read the named class or method, and adapt it to your mod. Each entry lists the files, a table of techniques (what, where, how) and the lessons worth reusing.
 
 - Built for RedLoader 0.8.6 and the current game. The versions named here are the ones described; `main` may have moved on, so methods are named rather than line numbers.
 - Read the code before copying it. Ids, timings and offsets are tuned for that mod, and anything you reuse still follows the golden rules: verify the API, test in the real game, keep it multiplayer-safe ([SKILL.md](../SKILL.md)).
@@ -41,7 +41,7 @@ Eight complete, published mods whose source is open (MIT), written with the rule
 | Dedicated server support | [Gone Fishing](#gone-fishing), [Bring the Printer](#bring-the-printer) |
 | World save and per-player save (`ICustomSaveable`), restoring lost structures | [Garden Beds](#garden-beds), [Bring the Printer](#bring-the-printer), [Captives](#captives), [Gone Fishing](#gone-fishing), [Cryptids of the Forest](#cryptids-of-the-forest), [Joyride](#joyride), [Drones](#drones) (a mod item kept in the hands across a save) |
 | Localization in up to 16 languages | [Garden Beds](#garden-beds), [Quick Inventory](#quick-inventory), [Joyride](#joyride), [Drones](#drones) |
-| Hooks and caches instead of scans, throttled ticks, error dedupe | all eight |
+| Hooks and caches instead of scans, throttled ticks, error dedupe | all nine |
 | Tick at render start so visuals follow the hand | [Gone Fishing](#gone-fishing) |
 | Debug commands and test hooks | [Gone Fishing](#gone-fishing), [Bring the Printer](#bring-the-printer), [Captives](#captives), [Cryptids of the Forest](#cryptids-of-the-forest), [Joyride](#joyride), [Drones](#drones) (`drones_tune` for public statics) |
 | Generate a book page image with Pillow | [Bring the Printer](#bring-the-printer) |
@@ -63,6 +63,10 @@ Eight complete, published mods whose source is open (MIT), written with the rule
 | Procedural meshes in code (track belts, wheels, a ship's wheel) | [Joyride](#joyride) |
 | A first-person view from another object: a second HDRP camera, the main camera's `cullingMask` set to 0, the HUD hidden, the body held | [Drones](#drones) |
 | Collide with every tree on the island at any height (a tree map built from `WorldObjectLocator` data) | [Drones](#drones) |
+| Switch held items from code through the number-key path, read the hotkey slots | [Dynamic Hotbar](#dynamic-hotbar) |
+| Read the mouse wheel, and leave it to items and mods that use it | [Dynamic Hotbar](#dynamic-hotbar) |
+| Faster equip animations (animator speed, restored safely) | [Dynamic Hotbar](#dynamic-hotbar) |
+| A fading HUD bar with procedural rounded sprites and vanilla item icons | [Dynamic Hotbar](#dynamic-hotbar) |
 | Make cannibals curious with a noise (the game's own `EventStimuli`) | [Drones](#drones) |
 | Reuse the game's particle effects (campfire smoke, electrical sparks, the grenade blast), scaled and retuned | [Drones](#drones) |
 | Take damage from bullets, arrows, blades and blasts (a `DamageNode` on your own object), hurt creatures you fly into | [Drones](#drones) |
@@ -546,3 +550,29 @@ Craft an FPV drone and its controller. Fly it through its own camera, send it to
 - **Particle interop has gaps; work with the game's systems.** Set start size, speed, lifetime and gravity through the `MainModule` `*Multiplier` properties. A multiplier cannot lift a rate curve that is 0, so set `emission.rateOverTime = new ParticleSystem.MinMaxCurve(v)`. The campfire smoke's own gravity pull is strong: a small negative `gravityModifierMultiplier` makes it rise, and its `maxParticles` must be raised for a dense plume. Its material, cloned and darkened (`_BaseColor`, `_MultiplyAlpha`), makes it read as black smoke.
 - **A body at rest needs a contact flag, and the flag needs clearing.** A wreck lying on a rock or a slope sits a little above the ray's ground and keeps jittering, so the sweep records `_touch` when it meets an upward-facing surface and that counts as resting. `Break` clears it: a contact left over from flight would otherwise hold the wreck in the air.
 - **Compare Il2Cpp objects by `Pointer`.** The controller's live held copy (`ItemObject.Pointer`), the player list and the tree-kind cache (`_data.Pointer`) all compare or key by pointer, never by wrapper equality.
+
+## Dynamic Hotbar
+
+Switch between the items on your number keys with the mouse wheel. A rounded bar with the key items fades in at the bottom centre while you switch, names the selected item, then fades out. Putting an item away and drawing the next plays at double speed.
+
+**Repo** [ChoqueCastroLD/sotf-dynamic-hotbar](https://github.com/ChoqueCastroLD/sotf-dynamic-hotbar) · **Version** 1.0.0 · **Multiplayer** client side: only players who want it need it. Every switch goes through the game's own hotkey path, so other players see a normal item change. Also works in single player.
+
+**Files**:
+- [`Mod.cs`](https://github.com/ChoqueCastroLD/sotf-dynamic-hotbar/blob/main/Mod.cs): the `SonsMod` entry point; calls `Hotbar.Boot` from `OnSdkInitialized`.
+- [`Hotbar.cs`](https://github.com/ChoqueCastroLD/sotf-dynamic-hotbar/blob/main/Hotbar.cs): everything else: the wheel tick, when the wheel is left alone, slot stepping and committing, quick hands, the hotkey postfix, and the UI (build, layout, animation, rounded sprites).
+- [`DynamicHotbar.csproj`](https://github.com/ChoqueCastroLD/sotf-dynamic-hotbar/blob/main/DynamicHotbar.csproj), [`manifest.json`](https://github.com/ChoqueCastroLD/sotf-dynamic-hotbar/blob/main/manifest.json), [`README.md`](https://github.com/ChoqueCastroLD/sotf-dynamic-hotbar/blob/main/README.md).
+
+| Technique | Where | How it works |
+|---|---|---|
+| **Input** · Reading the wheel | [`Hotbar.cs`](https://github.com/ChoqueCastroLD/sotf-dynamic-hotbar/blob/main/Hotbar.cs) `Hotbar.Tick` | One read per frame: `Mouse.current.scroll.ReadValue().y` (±120 per notch). No action in the game's input map is bound to the wheel during play, so there is nothing to rebind or block. Nothing else runs per frame unless the wheel moved, a switch is pending or the bar is visible. |
+| **Input** · When to leave the wheel alone | [`Hotbar.cs`](https://github.com/ChoqueCastroLD/sotf-dynamic-hotbar/blob/main/Hotbar.cs) `Hotbar.CanWheel`, `Hotbar.OtherModHasWheel` | Only in `PlayerInventory.PlayerViews.World` with the cursor hidden, `LocalPlayer.IsInWorld`, and not `IsInMidAction`, `IsConstructing`, `IsGliding` or `IsInGolfCart`. Items that zoom or tune with the wheel (GPS 529/657, tracker 412, binoculars 341, action camera 637, radio 590, walkie-talkie 486, books 552/589, bunker map 693) keep it. The [Drones](#drones) FPV view is detected by reading its public static `Drones.Pilot.Fpv` through reflection, so there is no hard reference. |
+| **Items** · Hotkey slots and switching | [`Hotbar.cs`](https://github.com/ChoqueCastroLD/sotf-dynamic-hotbar/blob/main/Hotbar.cs) `Hotbar.Usable`, `Hotbar.Step`, `Hotbar.Commit`, `Hotbar.CurrentSlot` | `ItemHotkeyController._instance._hotkeySaveData.RightHandItemIds/LeftHandItemIds` are 10-entry lists; key N is index N (key 0 is index 0), shown in the order 1..9, 0. Slots are usable if the player owns or holds the right-hand item (`inv.AmountOf`). Scrolling moves a pending index with wraparound; after 80 ms without wheel input `TriggerItemHotkey(index)` runs, which is the game's own key handler (it animates, syncs and respects every vanilla rule). |
+| **Items** · Quick hands | [`Hotbar.cs`](https://github.com/ChoqueCastroLD/sotf-dynamic-hotbar/blob/main/Hotbar.cs) `Hotbar.StartQuick`, `Hotbar.QuickHands` | Shovel to axe takes 0.86 s because the put-away animation is long. `LocalPlayer.Animator.speed = 2` while switching brings it to ~0.46 s. It is set only if the speed was 1, and restored to 1 (only if still 2) 0.25 s after the held item changes, or after 1.2 s. Stashing instantly with `StashRightHandItem` did not shorten anything. |
+| **Harmony** · Number keys show the bar too | [`Hotbar.cs`](https://github.com/ChoqueCastroLD/sotf-dynamic-hotbar/blob/main/Hotbar.cs) `Hotbar.KeyPressed` | A plain typed postfix `Postfix(int index)` on `ItemHotkeyController.TriggerItemHotkey(int)`. A counter set around the mod's own call tells its own switches from the player's key presses. |
+| **UI** · A fading bar | [`Hotbar.cs`](https://github.com/ChoqueCastroLD/sotf-dynamic-hotbar/blob/main/Hotbar.cs) `Hotbar.Build`, `Hotbar.Layout`, `Hotbar.Animate`, `Hotbar.Rounded` | A `ScreenSpaceOverlay` canvas (sort order 25, `CanvasScaler` 1920×1080 match height) with a `CanvasGroup` for the fade. Rounded slots are nine-sliced sprites drawn once into a `Texture2D`. Icons are the vanilla `_uiData._icon` (white, reads well on dark). Layout is rebuilt only when the hotkey ids change. The selection stays on the chosen slot until the held item really changes (or 1.5 s), so it does not jump back while the old item is still being put away. The name pill is sized from `TMP.GetPreferredValues`. |
+
+**Reusable lessons**
+- **Drive the game's own action instead of copying it.** Calling `TriggerItemHotkey` gives the real animations, network sync and edge cases (pressing the held item's key puts it away) for free.
+- **Il2Cpp Harmony: keep patches typed and plain.** Prefixes using `__args` or `__originalMethod` on Il2Cpp methods crashed the game, and so did throwing every frame inside an input prefix. Typed parameters (`int index`, `InputSystem.Action axis` read through `axis._actionId`) work.
+- **Animator speed is shared state.** Change it only from the value you expect and put it back only if it still holds your value, with a time cap, so another mod or a cutscene never gets stuck fast. ×2 was stable over many switches; one ×3 test crashed.
+- **A batchmode co-op client cannot equip items at all**, not even with the game's `TryEquip`, so equip features can only be checked on the host or a real client.

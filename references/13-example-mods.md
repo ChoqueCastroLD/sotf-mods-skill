@@ -671,7 +671,7 @@ Craft a wingsuit (cloth, duct tape, rope) and carry it in the backpack. Fall fro
 
 Listed as **Modern Minimap**. A low-poly 3D minimap in the bottom-left corner that turns with the view and shows up when it helps (20 m travelled within 5 s, gliding or driving, a waypoint set, new ground found, a key tap). The pause menu becomes a full-screen map: a list of everything on it down the left (hide, highlight or target per item or per group), team markers with a name, colour and GPS icon, buttons for what the minimap shows, and a MAP button that hands it to a gamepad. A fog of war lifts as players explore; it is saved with the world and shared in multiplayer. Terrain, sea, lakes, every standing tree and what players built are drawn as simple meshes, with the game's own GPS icons on top.
 
-**Repo** [ChoqueCastroLD/sotf-minimap](https://github.com/ChoqueCastroLD/sotf-minimap) · **Version** 1.2.1 · **Multiplayer** every player needs it; explored ground and waypoints are shared. Also works in single player.
+**Repo** [ChoqueCastroLD/sotf-minimap](https://github.com/ChoqueCastroLD/sotf-minimap) · **Version** 1.2.2 · **Multiplayer** every player needs it; explored ground and waypoints are shared. Also works in single player.
 
 **Files**:
 - [`Mod.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Mod.cs): the entry point, `ICustomSaveable` for the fog and waypoint, settings, debug commands (`minimap_reveal`, `minimap_fog_reset`, `minimap_waypoint`, `minimap_stats`, `minimap_tune`).

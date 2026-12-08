@@ -111,6 +111,7 @@ var t = AppDomain.CurrentDomain.GetAssemblies().First(a => a.GetName().Name == "
 | C# cast of a wrapper to a subtype, e.g. `(RectTransform)transform` | `InvalidCastException` | `GetComponent<RectTransform>()` or `.TryCast<T>()` |
 | `wrapperA != wrapperB` to check "still the same object" | always true, so the code re-runs every time | compare `.Pointer` |
 | `FindObjectsOfType` to find props | inactive objects are skipped | `Resources.FindObjectsOfTypeAll<Transform>()` once, filtered by `gameObject.scene` |
+| `emission.rateOverTimeMultiplier` on a game particle system whose rate curve is 0 | nothing is emitted (0 × anything) | `emission.rateOverTime = new ParticleSystem.MinMaxCurve(v)`; other `MainModule` values through their `*Multiplier` properties ([04](04-game-api-cookbook.md#particles-and-impacts)) |
 
 ## Native crashes
 

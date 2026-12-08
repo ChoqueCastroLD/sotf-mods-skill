@@ -11,7 +11,9 @@
   "license": "mit",
   "multiplayerRole": "all_players",
   "dedicatedServer": "unknown",
+  "sourceUrl": "https://github.com/you/my-mod",
   "images": [
+    ["screenshots/0-cover.jpg", "The cover (the first image is the thumbnail)"],
     ["screenshots/1-main.png", "What the first screenshot shows"],
     ["screenshots/2-detail.png", "What the second screenshot shows"]
   ]

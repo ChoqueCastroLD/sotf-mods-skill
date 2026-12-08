@@ -1,6 +1,6 @@
 # Example mods: a technique dictionary
 
-Ten complete, published mods whose source is open (MIT), written with the rules in this skill. Use them as working references: when you need a technique, find it below, open the linked file, read the named class or method, and adapt it to your mod. Each entry lists the files, a table of techniques (what, where, how) and the lessons worth reusing.
+Eleven complete, published mods whose source is open (MIT), written with the rules in this skill. Use them as working references: when you need a technique, find it below, open the linked file, read the named class or method, and adapt it to your mod. Each entry lists the files, a table of techniques (what, where, how) and the lessons worth reusing.
 
 - Built for RedLoader 0.8.6 and the current game. The versions named here are the ones described; `main` may have moved on, so methods are named rather than line numbers.
 - Read the code before copying it. Ids, timings and offsets are tuned for that mod, and anything you reuse still follows the golden rules: verify the API, test in the real game, keep it multiplayer-safe ([SKILL.md](../SKILL.md)).
@@ -40,8 +40,8 @@ Ten complete, published mods whose source is open (MIT), written with the rules 
 | Bolt prefabs from game prefabs, registration before a client asks | [Bring the Printer](#bring-the-printer), [Gone Fishing](#gone-fishing) |
 | Dedicated server support | [Gone Fishing](#gone-fishing), [Bring the Printer](#bring-the-printer) |
 | World save and per-player save (`ICustomSaveable`), restoring lost structures | [Garden Beds](#garden-beds), [Bring the Printer](#bring-the-printer), [Captives](#captives), [Gone Fishing](#gone-fishing), [Cryptids of the Forest](#cryptids-of-the-forest), [Joyride](#joyride), [Drones](#drones) (a mod item kept in the hands across a save) |
-| Localization in up to 16 languages | [Garden Beds](#garden-beds), [Quick Inventory](#quick-inventory), [Joyride](#joyride), [Drones](#drones) |
-| Hooks and caches instead of scans, throttled ticks, error dedupe | all ten |
+| Localization in up to 16 languages | [Garden Beds](#garden-beds), [Quick Inventory](#quick-inventory), [Joyride](#joyride), [Drones](#drones), [Wingsuit](#wingsuit) |
+| Hooks and caches instead of scans, throttled ticks, error dedupe | all eleven |
 | Tick at render start so visuals follow the hand | [Gone Fishing](#gone-fishing) |
 | Debug commands and test hooks | [Gone Fishing](#gone-fishing), [Bring the Printer](#bring-the-printer), [Captives](#captives), [Cryptids of the Forest](#cryptids-of-the-forest), [Joyride](#joyride), [Drones](#drones) (`drones_tune` for public statics) |
 | Generate a book page image with Pillow | [Bring the Printer](#bring-the-printer) |
@@ -58,7 +58,7 @@ Ten complete, published mods whose source is open (MIT), written with the rules 
 | Seat the player: golf-cart sitting poses, a frozen body, hand IK on levers or a tiller, other players and NPCs in seats | [Joyride](#joyride) |
 | A hull that rides the Crest swell (wave height and slope, bow wave, planing) | [Joyride](#joyride) |
 | Carry a world object in both hands (not an inventory item), put it down or fit it, with the host deciding | [Joyride](#joyride) |
-| A controls legend that shows the player's own key bindings | [Joyride](#joyride), [Drones](#drones) |
+| A controls legend that shows the player's own key bindings | [Joyride](#joyride), [Drones](#drones), [Wingsuit](#wingsuit) (shown before the action, while falling) |
 | A self-lit in-world screen drawn into a `Texture2D` (HDRP/Unlit, emissive) | [Joyride](#joyride), [Drones](#drones) (on a held item) |
 | Procedural meshes in code (track belts, wheels, a ship's wheel) | [Joyride](#joyride) |
 | A first-person view from another object: a second HDRP camera, the main camera's `cullingMask` set to 0, the HUD hidden, the body held | [Drones](#drones) |
@@ -77,6 +77,11 @@ Ten complete, published mods whose source is open (MIT), written with the rules 
 | A held two-handed mod item on a vanilla pose (the binoculars), and the animator item id reset when it is put away | [Drones](#drones) |
 | Drop the game's real grenades, molotovs and time bombs from code (`impactObject` primed where it lands) | [Drones](#drones) |
 | A screen-space flight display: static on cuts, a predicted drop marker | [Drones](#drones) |
+| Take over the player's movement (own the rigidbody velocity, gravity and fall damage off, your own landing judged) | [Wingsuit](#wingsuit) |
+| Pose other players' bodies (hand IK on your own grips, the hips leaned after IK) and build cloth wings between the bones each frame | [Wingsuit](#wingsuit) |
+| Show another item's model as yours on the backpack and crafting mats, recolour it on the sheen shader | [Wingsuit](#wingsuit) |
+| Speed feedback: wind layers, field of view, camera shake, air streaks, near-miss whooshes | [Wingsuit](#wingsuit) |
+| Let other mods call yours without a reference (`AppDomain.SetData` with delegates) | [Wingsuit](#wingsuit) |
 
 ## Garden Beds
 
@@ -611,3 +616,46 @@ Dig with the shovel in one spot until muddy water seeps in; the blueprint of a w
 - **`OnCraftingNodeCreated` is not per blueprint.** Hook `StructureCraftingNode.Start` to see each one.
 - **Check vitals with godmode off.** A dev save with godmode on refills hydration and made a broken drink look like it worked.
 - **Make the result look like what it is.** The borrowed water rendered as brown mud from normal play angles; a few material values made it read as water.
+
+## Wingsuit
+
+Craft a wingsuit (cloth, duct tape, rope) and carry it in the backpack. Fall from anywhere a few metres high, press Jump, and glide: dive, turn by looking or with the keys, tuck for speed, flare to land. Landings, hard landings, crashes and splashes are judged by speed and angle; the wind, view and cloth react to speed. Other players see the wings and the pose.
+
+**Repo** [ChoqueCastroLD/sotf-wingsuit](https://github.com/ChoqueCastroLD/sotf-wingsuit) · **Version** 1.0.0 · **Multiplayer** every player needs it; each player flies their own suit and the others see it. Also works in single player.
+
+**Files**:
+- [`Mod.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Mod.cs): the `SonsMod` entry point, settings (`ConfigSystem`), the debug commands (`wingsuit_give`, `wingsuit_drop`, `wingsuit_tune` for every public static number).
+- [`Core.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Core.cs): boot, world enter/leave, the tick and late tick, error dedupe, ground height, FMOD one-shots and loops, players by id.
+- [`Flight.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Flight.cs): `Tune` (all the numbers) and `Flight`: noticing a fall worth opening for, the physics of the glide, steering, landing and its outcome.
+- [`Flyers.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Flyers.cs): every flyer, local and remote: skeleton binding, hand IK, the body along the flight.
+- [`Wings.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Wings.cs): the cloth wings, a mesh rebuilt each frame between wrist, hip and knee, and their material.
+- [`Fx.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Fx.cs): wind, field of view, camera shake, air streaks, near misses, landing and crash effects.
+- [`Legend.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Legend.cs): the controls panel with the player's own bindings.
+- [`Suit.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Suit.cs): the item, its place on the backpack mat, the recipe and the crafting-mat result, the dye.
+- [`Net.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Net.cs): one `NetEvent`: the flyer's pose ten times a second, the end of a flight; the host passes both on.
+- [`Api.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Api.cs): functions for other mods through `AppDomain` data.
+- [`Lang.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Lang.cs): the texts in 16 languages.
+
+| Technique | Where | How it works |
+|---|---|---|
+| **Player** · Owning the movement | [`Flight.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Flight.cs) `Flight.Begin`, `Physics_`, `Flight.Step`, `Flight.End` | A postfix on `FirstPersonCharacter.FixedUpdate` integrates gravity, lift and drag (lift and drag grow with speed squared, lift capped at 2.5 g) and sets the rigidbody velocity. Gravity, jumping and the fall shake are off while flying and restored at the end. |
+| **Player** · Collisions from the velocity | `Physics_` prefix, `Flight.Step`, `Flight.Touchdown` | The prefix saves the velocity before the game's step; the difference from what was set last step is what the world did. Near the ground it is a landing; a big knock in the air is a crash; a small one a scrape, and the flight goes on. |
+| **Player** · Landing outcomes and damage | `Flight.Touchdown`, `Flight.Damage`, `NoFallDamage` | A prefix on `DoFallDamage` skips the game's fall damage while flying and 1.5 s after. Slow and shallow (or flared) is a clean landing that runs out; faster is a hard landing or crash, hurt with `Stats.Hit` and `StartKnockdown(Crash)`. Water ends the flight with a splash. |
+| **Player** · When the suit may open | `Flight.Tick`, `Flight.Busy` | Tracks the peak height while airborne; offers to open after a 3 m drop, falling faster than 5 m/s, with 6 m of air below (a raycast ten times a second). Never while gliding, driving, swimming, in a cave, in the inventory, knocked down, on a zipline or hanging. |
+| **Player** · Hands free | `Flight.Hands` | `StashHeldItems`, both equipment slots locked and the inventory toggle blocked; on landing everything is unlocked and `EquipPreviouslyHeldItems` gives back what was held. |
+| **Bodies** · Arms spread with the game's IK | [`Flyers.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Flyers.cs) `Flyer.Bind`, `Flyer.Arms`, `Flyer.Holds` | Bones found once under `Root/Hips`. Hand grips are empty transforms under the player; `IkTargetsController.BeginHandIK(..., relativeTo: grip)` plus elbow targets put the hands there; they move with bank, tuck and flare. The IK is re-checked twice a second (pointer comparison of `_relativeTo`, not `==`). |
+| **Bodies** · Lying along the flight | `Flyer.Body`, `AfterIk` | A postfix on `IkTargetsController.LateUpdate` rotates `Hips` about a pivot: along the velocity, nose up by an angle of attack, rolled with the bank; legs spread for the tail wing. Only for other players: your own view hangs from your head. |
+| **Rendering** · Cloth wings | [`Wings.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Wings.cs) `WingMesh.Build`, `WingMesh.Side`, `WingMesh.Tail`, `Wings.Material` | A double-sided mesh rebuilt every frame from wrist, elbow, shoulder, hip and knee; the trailing edge billows and flutters with speed. The material is a copy of the tarp's (`TarpDeformableMat`, HDRP Lit) tinted dark red. |
+| **Items** · A copied spot on the backpack mat | [`Suit.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Suit.cs) `Suit.Group`, `Loaded`, `Suit.Dye`, `Suit.ClothTex` | The wetsuit's layout group is copied beside it. A postfix on `ItemRenderable.OnLoadDone` (the base class patch did not fire) finds the loaded model in `_cachedLoadedObject`, hides the flippers and swaps the albedo map for a generated red cloth texture: the `Sons/Gui/SheenModel` shader ignores `_BaseColor`. |
+| **Crafting** · Another item's model as the result | `Suit.Recipe`, `Suit.Result` | Recipe from cloth, tape and rope (the tarp cannot go on the mat). The club's result group is copied and its renderables pointed at the wetsuit's `_baseRenderable`, variations off, turned 90° before loading so it lies flat. |
+| **Feedback** · Speed you can feel | [`Fx.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Fx.cs) `Wind.Update`, `Fx.Late`, `Fx.Fov`, `Fx.Streaks`, `Fx.Probe` | Three FMOD loops (glider rush, intense wind, tent flaps) with volume and pitch from speed and gusts. `FovManager` widens the view up to 14°; the game's camera shaker scaled with speed (only if the player's shake setting is on); a particle system of streaks above 25 m/s. Two sphere casts ten times a second play a whoosh when something passes close, not straight ahead. |
+| **UI** · Legend before the action | [`Legend.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Legend.cs) `Legend.Build`, `Legend.Tick` | A canvas panel listing the bound keys (composites shown as W/S, A/D). It appears as soon as the suit can open, so the player learns Jump opens it, and pulses when the mode changes. |
+| **Network** · Pose stream | [`Net.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Net.cs) `Net.Pose`, `Net.Handle`, [`Flyers.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Flyers.cs) `Flyers.Heard`, `Flyers.Ended` | The flyer sends velocity, bank, flare and tuck ten times a second (clients to the host, the host to others); receivers build the remote flyer on the first packet and play its wind, wings and pose; the end message plays the landing effect. Alone, nothing is sent. |
+| **Interop** · An API without a reference | [`Api.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Api.cs) `Api.Publish` | `AppDomain.CurrentDomain.SetData("wingsuit.api", dictionary of delegates)`: `HasSuit`, `Flying`, `Deploy(velocity)`, `OnFlying(callback)`. Another mod (a plane, a balloon) reads it with `GetData` and casts the delegates. |
+
+**Reusable lessons**
+- **Judge collisions from the velocity the game changed.** Setting the velocity in `FixedUpdate` and comparing with the next step's start finds every hit without extra raycasts.
+- **Show the key before the moment.** The legend appears while falling, so the player knows Jump opens the suit before they need it.
+- **Patch the class that implements the method.** A postfix on a base method that a subclass overrides never runs for that subclass.
+- **Check that a material can be an ingredient.** The tarp looked right for a cloth suit but is not a crafting material; the recipe changed to cloth, tape and rope.
+- **Make every number tunable from the console.** `wingsuit_tune` lists and sets every public static field; glide ratio, landing speeds and the pose were tuned with the game open.

@@ -50,7 +50,7 @@ references/
   10-quality-and-design.md
   11-publishing.md       sotf-mods.com
   12-maintenance.md
-  13-example-mods.md     technique dictionary of ten open-source mods
+  13-example-mods.md     technique dictionary of eleven open-source mods
 templates/               a minimal mod project (csproj, targets, manifest, mod, network event, README/CHANGELOG)
 scripts/
   sotf-test.sh           launch/watch/stop tagged test instances (Git Bash)

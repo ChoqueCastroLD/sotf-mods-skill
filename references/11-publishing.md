@@ -48,7 +48,8 @@ Both scripts use `https://sotf-mods.com/api/v2` with the Python standard library
 | `license` | e.g. `mit` |
 | `multiplayerRole` | observed: `all_players` (every player needs it), `client_side` |
 | `dedicatedServer` | one of `"yes"`, `"no"`, `"partial"`, `"unknown"` (or `null`); anything else fails with 422 |
-| `images` | `[[path, alt], ...]`, the **first image is the thumbnail** |
+| `images` | `[[path, alt], ...]`, the **first image is the thumbnail**. `.png`, `.jpg` and `.webp`: the upload's content type must match the extension (else `415`) |
+| `sourceUrl` | the public repo; without it the preflight warns `source_missing` |
 
 It creates a draft, prints the site's **preflight** checks, and only submits with `--submit` (or later with `submit <draftId>`). Read the preflight before submitting. With `--submit` the result line (`submitted ...`) comes after the preflight; don't cut the output with `tail`, or a run that already published looks unfinished and a second run fails with `slug_taken`. A leftover draft is removed with `DELETE /drafts/{id}` and an empty JSON body (`{}`). New listings may go through review before they are public.
 

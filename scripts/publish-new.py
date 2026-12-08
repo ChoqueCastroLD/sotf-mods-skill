@@ -67,13 +67,16 @@ readme = open(P(cfg['readme']), encoding='utf-8').read()
 readme = re.sub(r'^# .*\n+', '', readme)
 readme = re.sub(r'^!\[[^\]]*\]\([^)]*\)\n?', '', readme, flags=re.M)
 readme = re.sub(r'\n{3,}', '\n\n', readme).strip()
-images = [(upload(P(p), 'image', 'image/png'), alt) for p, alt in cfg['images']]
+# The site checks that the content type matches the file extension (a .jpg sent as image/png fails with 415).
+TYPES = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp'}
+images = [(upload(P(p), 'image', TYPES.get(os.path.splitext(p)[1].lower(), 'image/png')), alt) for p, alt in cfg['images']]
 data = {
     'game': 'sotf', 'modLoader': 'redloader', 'fileUploadId': upload(P(cfg['zip']), 'mod_file', 'application/zip'),
     'slug': cfg['slug'], 'name': cfg['name'], 'shortDescription': cfg['short'], 'descriptionMd': readme,
     'categorySlug': cfg['category'], 'tagSlugs': cfg['tags'], 'license': cfg.get('license', 'mit'), 'platform': 'Universal',
     'multiplayerRole': cfg.get('multiplayerRole'), 'dedicatedServer': cfg.get('dedicatedServer'), 'nsfw': False,
     'thumbnail': {'uploadId': images[0][0]}, 'gallery': [{'uploadId': u, 'alt': a} for u, a in images],
+    'sourceUrl': cfg.get('sourceUrl'),
     'version': {'version': cfg['version'], 'channel': 'release', 'changelogMd': open(P(cfg['changelog']), encoding='utf-8').read().strip(), 'notifyFollowers': True},
 }
 draft = req('POST', '/drafts', {'kind': 'mod', 'data': data})

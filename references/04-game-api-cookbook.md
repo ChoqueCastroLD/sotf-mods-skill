@@ -78,6 +78,9 @@ ItemTools.RegisterItem(item);
 - The game toggles the group's `ItemRenderable` **child**, not the group root. Put your model under that child.
 - In InWorld/Inventory groups the loaded model is a **sibling** of the `ItemRenderable`, not a child: scaling the renderable does nothing. Postfix `Endnight.Rendering.AssetReferenceRenderable.OnLoadDone`, `TryCast<ItemRenderable>()`, and edit the children of `transform.parent`. In held prefabs the model is a child.
 - Renderables load asynchronously (Addressables): the mesh and colliders arrive frames later. Wait until a `Renderer` exists.
+- `ItemRenderable` **overrides** `OnLoadDone`. If a postfix on the base `AssetReferenceRenderable.OnLoadDone` never fires for your renderable, patch `Sons.Items.Core.ItemRenderable.OnLoadDone` instead. The loaded model is `__instance._cachedLoadedObject` (wherever it sits in the hierarchy). Give your renderables a unique `name` to recognise them in the patch.
+- Reusing another item's model: copy its group and keep its `_baseRenderable`; the model streams in like the original's. Parts you don't want (the wetsuit 499 comes with `FlippersLeftModel`/`FlippersRightModel`) are hidden with `forceRenderingOff` and their colliders disabled when they load.
+- Recolouring on the mat: the inventory shader (`Sons/Gui/SheenModel`) **ignores `_BaseColor`** and reads only the albedo map. Copy the material and replace `_BaseColorMap`/`_MainTex` with a small generated texture (a 64×64 cloth with a faint weave and Perlin noise looks woven); the normal and mask maps keep the folds and seams.
 
 ### Held item
 
@@ -102,6 +105,8 @@ ItemTools.RegisterItem(item);
 
 - Recipe: `new ItemTools.RecipeBuilder().AddIngredient(id, n).AddResult(id).Animation(ItemTools.CraftAnimations.CraftedClub).BuildAndAdd()` at startup. **Never build recipes or patch `LayoutItem`/`AssetReferenceRenderable` from a live-loaded script**: it crashes.
 - Result model on the mat: clone `ItemTools.GetCraftingResultLayoutItemGroup(otherId)` (it searches the children of `CraftingSystem._craftingResultLayoutGroups`).
+- Showing another item's model as your result: in the cloned result group set each `ItemRenderable._baseRenderable` to that item's (`GetInventoryLayoutItemGroup(id)...ItemRenderable._baseRenderable`) and turn off `_hasVariations`, `_useVariations`, `_useAnimated`. To turn it, rotate the renderable's transform **before** it loads; rotating the loaded model afterwards had no visible effect.
+- Not every material can go on the mat: the tarp (504) is not a `CraftingMaterial`, and adding it as an ingredient throws inside the crafting system. Check `item._type` before choosing ingredients.
 - Recipe data: `CraftingSystem._recipeDatabase._recipes`, `r._ingredients[i].ItemId/.Count/.IsReusable`, `r._resultingItems[i].Id`, `r._recipeType`.
 - An item that should go on the mat needs `CraftingMaterial|Craftable` flags **and** an `IngredientLayoutItemGroup` in `CraftingSystem._ingredientLayoutItemGroups`. Items without a vanilla recipe (golf ball 524) have an inactive group in `CraftingSystem/UnusedIngredientLayoutGroups/<Name>IngredientLayoutGroup`: in `OnGameStart` `SetParent(_ingredientLayoutGroups, false)` + `SetActive(true)`; if `_isInitialized`, also `_ingredientLayoutItemGroups.Add(group)`. That model has no collider or `MouseEventsProxy`: add a `SphereCollider` and a `Endnight.Utilities.MouseEventsProxy` whose `_mouseEnter/Exit/OverEvent` call the layout item's `OnMouseEnter/Exit/Over` once the `MeshRenderer` appears.
 - The COMBINE button comes from `ItemData._uiData._rightClick` (`ItemUiData.RightClickCommands.Combine`).
@@ -218,6 +223,7 @@ loop.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT); loop.release();
 
 - Game actions: `Sons.Input.InputSystem.InputMapping.@default.PrimaryAction` (left mouse), `.SecondaryAction` (right), `.Take` (press E), `.Open` (hold E), `.Reload`... Use `WasPerformedThisFrame()`, `IsPressed()`, `WasPressedThisFrame()`, `WasReleasedThisFrame()`, and check `LocalPlayer.IsInWorld`.
 - Reading the game's own actions respects the player's rebinding. Prefer them over raw keys.
+- Default keys worth knowing: `Crouch` is **Left Ctrl** (not C), `Run` is Shift, `Jump` is Space, `Vertical`/`Horizontal` are W/S and A/D composites (read them with `ReadValue<float>()`).
 - Input states: `Sons.Input.InputSystem.GetState/SetState(InputState, bool)` (`Menu`, `Locked`, `StructureCrafting`, `Console`...).
 - Callbacks that take `InputAction.CallbackContext`: pass `new InputAction.CallbackContext()`, never `default` (Il2Cpp struct, throws).
 - Typed text: `Keyboard.current.add_onTextInput((Il2CppSystem.Action<char>)OnChar)`. Handle Backspace from the text event or `backspaceKey`, not both.
@@ -345,6 +351,18 @@ Item 517, `CookingPotController`:
 - Trees: only the host fells them (`TreeSwapper.InstantCutForceFall`); the game syncs the fall. A felled tree bursts into 100+ physics pieces: budget how many your feature fells ([08](08-performance.md)).
 - Terrain holes: the shovel's `CreateTerrainDigHole` only works through the held shovel's own controller. The `ShovelAnimController` you can find from a mod is a prefab asset, and holes made through it land at the world origin. Building dig nodes by hand (`SetPositionNormal`, `RegisterLocation`, `AddToClusters`) was discarded by the game. Treat digging from a mod as not possible.
 - There is no gasoline item in the game. Joyride uses vodka (414) as fuel.
+
+## Flying the player (taking over the body's physics)
+
+From the Wingsuit mod; the same pattern suits anything that moves the player itself (a jetpack, a zipline of your own):
+
+- Own the velocity in a postfix on `FirstPersonCharacter.FixedUpdate` (compare `__instance.Pointer` with `LocalPlayer.FpCharacter.Pointer`): integrate your forces and set `_rigidbody.velocity`. A prefix that saves the velocity tells you what the world did between steps: a big difference is a collision (ground, tree, wall).
+- While you own it: `SetDisabledGravity(true)`, `Rigidbody.useGravity = false`, `fallShakeBlock = true`, `SetCanJump(false)`; restore all four when you let go.
+- The game's fall damage: a prefix on `FirstPersonCharacter.DoFallDamage` returning false while you fly and for a second after, then judge the landing yourself and hurt with `LocalPlayer.Stats.Hit(...)` and `AnimControl.StartKnockdown(KnockdownType.Crash)`.
+- Hands free: `Inventory.StashHeldItems(true, true)`, `LockEquipmentSlot(RightHand/LeftHand)`, `BlockTogglingInventory = true`; afterwards unlock and `EquipPreviouslyHeldItems()`.
+- Don't take over when something else moves the player: `IsGliding`, `IsInGolfCart`, `InWater`, `IsInCaves`, `IsInInventory`, a kinematic rigidbody, `MovementLocked`, `IsInMidAction`, a knockdown, the knight V, the zipline and hanging animator bools (`zipLineAttach`, `hangingBool`).
+- Obstacles: the hang glider's own `PlayerHangGliderAction._hangGliderSettings.ObstacleLayers` plus `Terrain`, `Default`, `Prop`, `TreeTrunk`.
+- Other players' bodies: hands through `IkTargetsController.BeginHandIK(..., relativeTo)` on your own grip transforms and `SetLeft/RightElbowTarget`; the whole body leaned by rotating `Hips` in a postfix on `IkTargetsController.LateUpdate`.
 
 ## Seats, poses and hand IK
 

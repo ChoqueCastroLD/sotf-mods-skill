@@ -1,6 +1,6 @@
 # Example mods: a technique dictionary
 
-Nine complete, published mods whose source is open (MIT), written with the rules in this skill. Use them as working references: when you need a technique, find it below, open the linked file, read the named class or method, and adapt it to your mod. Each entry lists the files, a table of techniques (what, where, how) and the lessons worth reusing.
+Ten complete, published mods whose source is open (MIT), written with the rules in this skill. Use them as working references: when you need a technique, find it below, open the linked file, read the named class or method, and adapt it to your mod. Each entry lists the files, a table of techniques (what, where, how) and the lessons worth reusing.
 
 - Built for RedLoader 0.8.6 and the current game. The versions named here are the ones described; `main` may have moved on, so methods are named rather than line numbers.
 - Read the code before copying it. Ids, timings and offsets are tuned for that mod, and anything you reuse still follows the golden rules: verify the API, test in the real game, keep it multiplayer-safe ([SKILL.md](../SKILL.md)).
@@ -15,7 +15,7 @@ Nine complete, published mods whose source is open (MIT), written with the rules
 | Build a held model from other items' meshes, bend or pose it every frame | [Garden Beds](#garden-beds), [Gone Fishing](#gone-fishing) |
 | Crafting recipes, making a vanilla item an ingredient | [Gone Fishing](#gone-fishing), [Garden Beds](#garden-beds) |
 | Craft from code with the game's recipe database | [Quick Inventory](#quick-inventory) |
-| Custom blueprint structure, ghost fix-up, book page, SDK GC pin | [Bring the Printer](#bring-the-printer), [Garden Beds](#garden-beds) (compost bins) |
+| Custom blueprint structure, ghost fix-up, book page, SDK GC pin | [Bring the Printer](#bring-the-printer), [Garden Beds](#garden-beds) (compost bins), [Water Wells](#water-wells) (a blueprint with no book page, placed by the mod) |
 | Place or reshape a vanilla structure from code | [Garden Beds](#garden-beds) (sunken planters) |
 | Electricity: wiring, power state, a device that runs on solar | [Bring the Printer](#bring-the-printer) |
 | Reuse a real game device (bunker printer) on your own structure | [Bring the Printer](#bring-the-printer) |
@@ -41,7 +41,7 @@ Nine complete, published mods whose source is open (MIT), written with the rules
 | Dedicated server support | [Gone Fishing](#gone-fishing), [Bring the Printer](#bring-the-printer) |
 | World save and per-player save (`ICustomSaveable`), restoring lost structures | [Garden Beds](#garden-beds), [Bring the Printer](#bring-the-printer), [Captives](#captives), [Gone Fishing](#gone-fishing), [Cryptids of the Forest](#cryptids-of-the-forest), [Joyride](#joyride), [Drones](#drones) (a mod item kept in the hands across a save) |
 | Localization in up to 16 languages | [Garden Beds](#garden-beds), [Quick Inventory](#quick-inventory), [Joyride](#joyride), [Drones](#drones) |
-| Hooks and caches instead of scans, throttled ticks, error dedupe | all nine |
+| Hooks and caches instead of scans, throttled ticks, error dedupe | all ten |
 | Tick at render start so visuals follow the hand | [Gone Fishing](#gone-fishing) |
 | Debug commands and test hooks | [Gone Fishing](#gone-fishing), [Bring the Printer](#bring-the-printer), [Captives](#captives), [Cryptids of the Forest](#cryptids-of-the-forest), [Joyride](#joyride), [Drones](#drones) (`drones_tune` for public statics) |
 | Generate a book page image with Pillow | [Bring the Printer](#bring-the-printer) |
@@ -67,6 +67,10 @@ Nine complete, published mods whose source is open (MIT), written with the rules
 | Read the mouse wheel, and leave it to items and mods that use it | [Dynamic Hotbar](#dynamic-hotbar) |
 | Faster equip animations (animator speed, restored safely) | [Dynamic Hotbar](#dynamic-hotbar) |
 | A fading HUD bar with procedural rounded sprites and vanilla item icons | [Dynamic Hotbar](#dynamic-hotbar) |
+| Hook every placed blueprint (not only the prefab) and match it to your own data | [Water Wells](#water-wells) |
+| Drink and fill containers at your own structure (`InteractableWaterNode` events wired by hand), a water level that goes down and refills | [Water Wells](#water-wells) |
+| Count shovel digs in one spot and grow a dirt heap | [Water Wells](#water-wells) |
+| Retune a game water material (the `Streams` shader) | [Water Wells](#water-wells) |
 | Make cannibals curious with a noise (the game's own `EventStimuli`) | [Drones](#drones) |
 | Reuse the game's particle effects (campfire smoke, electrical sparks, the grenade blast), scaled and retuned | [Drones](#drones) |
 | Take damage from bullets, arrows, blades and blasts (a `DamageNode` on your own object), hurt creatures you fly into | [Drones](#drones) |
@@ -576,3 +580,34 @@ Switch between the items on your number keys with the mouse wheel. A rounded bar
 - **Il2Cpp Harmony: keep patches typed and plain.** Prefixes using `__args` or `__originalMethod` on Il2Cpp methods crashed the game, and so did throwing every frame inside an input prefix. Typed parameters (`int index`, `InputSystem.Action axis` read through `axis._actionId`) work.
 - **Animator speed is shared state.** Change it only from the value you expect and put it back only if it still holds your value, with a time cap, so another mod or a cutscene never gets stuck fast. ×2 was stable over many switches; one ×3 test crashed.
 - **A batchmode co-op client cannot equip items at all**, not even with the game's `TryEquip`, so equip features can only be checked on the host or a real client.
+
+## Water Wells
+
+Dig with the shovel in one spot until muddy water seeps in; the blueprint of a well appears over the hole. Three logs finish it. The well gives clean water to drink and to fill a flask, shows its level, refills from the ground (faster in rain) and never freezes.
+
+**Repo** [ChoqueCastroLD/sotf-water-wells](https://github.com/ChoqueCastroLD/sotf-water-wells) · **Version** 1.0.0 · **Multiplayer** every player needs it; the host decides sites and water, clients dig, build and drink. Also works in single player.
+
+**Files**:
+- [`Mod.cs`](https://github.com/ChoqueCastroLD/sotf-water-wells/blob/main/Mod.cs): the `SonsMod` entry point and the world save (`ICustomSaveable`: unfinished sites with their logs, wells with their water).
+- [`Core.cs`](https://github.com/ChoqueCastroLD/sotf-water-wells/blob/main/Core.cs): boot, world enter/leave, the throttled tick, error dedupe, ground height, sounds and particles.
+- [`Sites.cs`](https://github.com/ChoqueCastroLD/sotf-water-wells/blob/main/Sites.cs): holes being dug: the shovel hook, where a well may go, the dirt heap and the seep, linking each placed blueprint to its site.
+- [`Wells.cs`](https://github.com/ChoqueCastroLD/sotf-water-wells/blob/main/Wells.cs): the structure (model, recipe, blueprint, built prefab), dressing a finished well (heap, mud, water, drink node), water level, refill and drinking.
+- [`Net.cs`](https://github.com/ChoqueCastroLD/sotf-water-wells/blob/main/Net.cs): one `NetEvent` with a kind byte: hello, dig, site, water, draw.
+
+| Technique | Where | How it works |
+|---|---|---|
+| **Structures** · A blueprint with no book page | [`Wells.cs`](https://github.com/ChoqueCastroLD/sotf-water-wells/blob/main/Wells.cs) `Wells.Register`, `Wells.Model`, `Wells.PlaceGhost` | The model is three log meshes borrowed from the shelter recipe (47), each a `StructureCraftingNodeIngredient` for item 78 with `_requiresAllPreviousIngredients`. It is registered with `ScrewStructureRegistration` and the GC pin, but no book page: the host places the blueprint itself with `StructureCraftingSystem.PlaceStructureNode` once the hole is deep enough (saving and restoring the input state around it). |
+| **Structures** · Each placed blueprint | [`Wells.cs`](https://github.com/ChoqueCastroLD/sotf-water-wells/blob/main/Wells.cs) `OnPlaced`, [`Sites.cs`](https://github.com/ChoqueCastroLD/sotf-water-wells/blob/main/Sites.cs) `Sites.Linked`, `Sites.Link`, `Sites.Attach` | `OnCraftingNodeCreated` only runs on the prefab, so a postfix on `StructureCraftingNode.Start` catches every placed, replicated or reloaded node. It is queued and matched to a site by position a frame later; on the host the logs already added are put back with `TryAddIngredient`. |
+| **Structures** · Dressing the finished well | [`Wells.cs`](https://github.com/ChoqueCastroLD/sotf-water-wells/blob/main/Wells.cs) `OnBuilt`, `Wells.Track`, `Wells.Dress`, `Wells.Part` | A postfix on `ScrewStructureDestruction.Awake` (filtered by name, a frame later, skipping the node and the SDK's DDOL copy) adds the heap, mud, water surface and a copied drink node. Parts are plain `MeshFilter`/`MeshRenderer` objects sized from mesh bounds, so they go away with the structure. |
+| **Water** · Drinking and filling | [`Wells.cs`](https://github.com/ChoqueCastroLD/sotf-water-wells/blob/main/Wells.cs) `Wells.Wire`, `Wells.Use`, `Wells.Take` | The rain catcher's `InteractableWaterNode` is copied, but a copy's `OnTakeEvent`/`OnUseEvent` are null. They are set to call `PlayerDrinkPondAction.DrinkFrom(node)` and `PlayerRefillContainerAction.RefillContainer(node, false)`, with a 2.5 s cooldown. Each draw lowers the level by one; a client lowers its copy at once and tells the host. |
+| **Water** · Level and refill | [`Wells.cs`](https://github.com/ChoqueCastroLD/sotf-water-wells/blob/main/Wells.cs) `Wells.Show`, `Wells.Tick`, `Wells.Refill` | Eight draws when full. The host adds one every 45 s (twice as fast while `WeatherSystem.Instance.IsRaining`) and sends the level only when a whole draw is gained. The surface eases toward the level; the drink node is hidden below one draw. |
+| **Water** · A clear water look | [`Wells.cs`](https://github.com/ChoqueCastroLD/sotf-water-wells/blob/main/Wells.cs) `Wells.Deep` | A copy of the rain catcher's `Streams` water material with a dark fog colour and tint, high smoothness and stronger ripples: it reads as deep water reflecting the sky. The seep keeps the original, muddy one. |
+| **Terrain** · Digging a site | [`Sites.cs`](https://github.com/ChoqueCastroLD/sotf-water-wells/blob/main/Sites.cs) `OnHole`, `Sites.Allowed`, `Sites.Dig`, `Sites.Grow` | A postfix on `ShovelAnimController.CreateTerrainDigHole` (local player only) sends the position to the host. Digs within 1.1 m join one site (running mean of positions). Not in water (`WaterUtilities.WorldPositionDepthInWater`), not on slopes (terrain normal `y` < 0.86) and not within 2.8 m of another well. The heap grows over a second after each dig. |
+| **Network** · Host decides | [`Net.cs`](https://github.com/ChoqueCastroLD/sotf-water-wells/blob/main/Net.cs) `Net.Handle` | Clients send dig and draw requests; the host sends site state (digs, ghost, gone) and water levels to everyone, and the full state on a client's hello. The blueprint and the built well are Bolt entities the game replicates by itself. |
+| **Save** · Sites and water | [`Mod.cs`](https://github.com/ChoqueCastroLD/sotf-water-wells/blob/main/Mod.cs) `Store`, [`Wells.cs`](https://github.com/ChoqueCastroLD/sotf-water-wells/blob/main/Wells.cs) `Wells.MatchSaved`, [`Sites.cs`](https://github.com/ChoqueCastroLD/sotf-water-wells/blob/main/Sites.cs) `Sites.Restore` | Built wells come back with the game's own structures; their saved water is matched by position. Unfinished sites come back as ghosts and the host places the blueprint again a few seconds later if the game did not. |
+
+**Reusable lessons**
+- **A copied interactable is only the prompt.** Vanilla water nodes are driven by a player action listening to one shared scene node; copies need their events wired, or E does nothing (and a null event in an input callback can crash).
+- **`OnCraftingNodeCreated` is not per blueprint.** Hook `StructureCraftingNode.Start` to see each one.
+- **Check vitals with godmode off.** A dev save with godmode on refills hydration and made a broken drink look like it worked.
+- **Make the result look like what it is.** The borrowed water rendered as brown mud from normal play angles; a few material values made it read as water.

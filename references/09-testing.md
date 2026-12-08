@@ -85,7 +85,7 @@ Facts:
 ### Moving and setting up
 
 - Teleport: `LocalPlayer.Transform.position = p` (caves/bunkers: `DebugConsole.Instance._gotoCoords("x y z")`). Snap to the terrain (`Terrain.activeTerrain.SampleHeight`) or you land in tree tops.
-- `DebugConsole.Instance._godmode("on")`, `._setTimeOfDay("...")`; vitals with `LocalPlayer.Vitals.SetFullHealth()`.
+- `DebugConsole.Instance._godmode("on")`, `._setTimeOfDay("...")`; vitals with `LocalPlayer.Vitals.SetFullHealth()`. Godmode refills hydration and other vitals by itself: turn it off before testing anything that changes them.
 - Skip the intro cutscene: `CutsceneManager.SkipActiveCutscene()` (`IsInWorld` is false during it).
 - Night tests spawn creepy mutants that attack nearby actors: `ForceDeath()` actors with `ClassId == 2` for deterministic results.
 - Item models load asynchronously: after spawning, wait (or loop) until a `Renderer` exists and bounds are non-zero before measuring or scaling.
@@ -104,7 +104,7 @@ yield return new WaitForSeconds(0.1f);
 InputSystem.QueueStateEvent(Mouse.current, new MouseState());
 ```
 
-- **Bring the game window to the foreground first** (`SetForegroundWindow` from user32 on the game's window), or make input work unfocused: `InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus` and re-enable devices (`InputSystem.EnableDevice`). Without that a background game ignores queued input.
+- **Bring the game window to the foreground first** (`SetForegroundWindow` from user32 on the game's window; Windows ignores it when the calling shell is not in the foreground, and then mouse and keys go nowhere. What works: `$s = New-Object -ComObject WScript.Shell; $s.SendKeys('%'); $s.AppActivate($gamePid)`), or make input work unfocused: `InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus` and re-enable devices (`InputSystem.EnableDevice`). Without that a background game ignores queued input.
 - Mouse deltas: `new MouseState { delta = new Vector2(dx, dy) }` per frame.
 - Keyboard: plain keyboard state events were not picked up; `Live.KeySet` writes the key bit directly into a `StateEvent` of `Keyboard.current`. Typed text: `InputSystem.QueueTextEvent(Keyboard.current, c)`. As a last resort, OS-level `keybd_event` with the key's scan code (focused window only).
 - UI buttons: invoke them directly (`button.onClick.Invoke()`); `Live.Click("Label")` finds a button by its TextMeshPro label.

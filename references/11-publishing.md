@@ -44,7 +44,7 @@ Both scripts use `https://sotf-mods.com/api/v2` with the Python standard library
 | `slug`, `name`, `short` | URL slug, display name, one or two sentences (mention multiplayer) |
 | `readme` | becomes the description. The script strips the H1 title and image lines (the site shows name and gallery separately) |
 | `category` | observed values: `gameplay`, `ui-hud`, `quality-of-life` |
-| `tags` | observed: `crafting`, `structures`, `co-op`, `inventory`, `localization` |
+| `tags` | must come from `GET /tags` (an unknown tag fails preflight with `tags_unknown`). In December 2026: `music sound building-tools structures defenses decoration difficulty combat enemies cheats spawner teleport time-control co-op accessibility inventory crafting storage cooking hunting fishing vitals looting performance bug-fixes localization config-menu developer-tools hud keybinds minimap graphics lighting camera animations cosmetics map weather exploration wildlife`. There is no `survival` or `vehicles` |
 | `license` | e.g. `mit` |
 | `multiplayerRole` | observed: `all_players` (every player needs it), `client_side` |
 | `dedicatedServer` | one of `"yes"`, `"no"`, `"partial"`, `"unknown"` (or `null`); anything else fails with 422 |

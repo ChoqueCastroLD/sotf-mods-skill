@@ -135,6 +135,7 @@ static void Pin(GameObject go)
 - Each renderer with a `StructureCraftingNodeIngredient` is one unit of that item. `_requiresAllPreviousIngredients = true` gives a fixed order like vanilla.
 - The SDK instantiates `prefab` at the origin. Don't offset the prefab (e.g. y −1000): the node inherits it.
 - The recipe is cloned from Bone Chair (25). `_alignToSurface = true` makes the ghost red on any slope: set `recipe._alignToSurface = false` for upright objects.
+- **`OnCraftingNodeCreated` runs once, for the node prefab** (the template the SDK keeps active at the origin), not for each placed blueprint: placed nodes are copies of it. To act on each placed or restored blueprint, postfix `StructureCraftingNode.Start` and filter `__instance._recipe._id == yourId`, `gameObject.scene.IsValid()` and `transform.position != Vector3.zero` (the prefab). Position and `_recipe` are already set there, and the same `Start` runs on clients for the replicated node.
 - Ghost look: add `StructureGhostSwapper` to the node's renderers in `OnCraftingNodeCreated` and call `Enable(false)`. On the prefab it would leave the finished structure ghostly.
 - Book page title: `_pageTitleLocalizationId` resolves in `LocalizationTools.ItemsTable` (not the BlueprintBook table). Add entries for it and for the recipe's `_localizationId`.
 - Structure names on the page (the labels above each blueprint, `BlueprintBookController._topBlueprintName` / `_bottomBlueprintName`) come from `BlueprintBookController.GetTranslation(recipe._localizationId)`, which reads the **Items** table (vanilla `BLUEPRINT_LEG_LAMP` is only there). Without `LocalizationTools.ItemsTable.AddEntry(recipe._localizationId, name)` for every custom recipe, the book shows your blueprints without a name. Set the entries again when the language changes.
@@ -152,7 +153,7 @@ static void Pin(GameObject go)
 
 - Breakable object: add `Sons.Weapon.DamageNode`, `_collider` = a non-trigger `BoxCollider`, `_autoFindCollider = false`, `SetUseBreak(true)`, `SetBreakAmount(n)`, `RepairBreak()`, `RegisterImpactCallback((Action<IImpactSender, IImpactData>)...)`, `RegisterBreakCallback((Action<IBreakSender, IImpactData>)...)` (interfaces without namespace, `Sons.Weapon.dll`). Player weapons hit layer `PickUp` (28); the tactical axe (379) does 12 damage.
 - Melee hits on structures go through static `Construction.StructureDestructionManager.Damage(Structure, Transform attackSourceTr, IImpactData)`. A prefix returning false for your held item protects structures. `weaponInfo.CheckStructureImpact` is inlined: patching it does nothing.
-- Structure HP: `ScrewStructureDestruction._structureHp/_currentHp`, `_impactMaterialType`, `_impactParticleType`. Destruction: prefix `ScrewStructureDestruction.DestroyStructure` (the `OnDestroyedStructure` event doesn't fire).
+- Structure HP: `ScrewStructureDestruction._structureHp/_currentHp`, `_impactMaterialType`, `_impactParticleType`. Destruction: prefix `ScrewStructureDestruction.DestroyStructure` (the `OnDestroyedStructure` event doesn't fire). To destroy one from code (tests, cleanup) call `DestroyStructure()` on the host; `AttackDestroyStructure()` did nothing when called from code in single player.
 - Electric structure: clone LegLamp's `_builtPrefab` (recipe 85). The real wire connector is the child `WireHookPoint` (layer 21, `ScrewStructureWireConnector`): move it, don't create another. The device starts off: `structure._device.ToggleState(true)` so the grid counts its load. Powered = `PowerFlowIndicator._hasPower && !_isOverloaded`. Grid sound: `PowerGrid.StartPowerUpOrDownEvent(device)` (a prefix returning false silences one device).
 - Clones of lights without rendering need `ElectricLight._materialPropertyBlock`.
 - Native pole: `ElementProfile` 12 (`StandingStickProfile._prefab`). Logs on the ground: `StructureElement.ProfileID` 1, `transform.forward` = log axis.
@@ -304,7 +305,23 @@ Verified on cannibals in Captives 1.6.x.
 - Multiplayer: the host owns growth and syncs `_growTimeSecondsRemaining` every 5 s. A host calling `PlantSeed()` directly does not replicate; `TryAddItem` from a client does. `PickUp.Collect` runs on the harvesting player.
 - `GardenPlot.Awake` and `Attached` both run in the same frame in multiplayer (only `Awake` in SP): guard by instance id.
 - Seeds: 596 Aloe, 597 Arrowleaf, 598 Blackberry, 599 Blueberry, 600 Devil's club, 601 Fireweed, 602 Guarana, 603 Horsetail, 604 Salmonberry, 605 Chicory, 606 Yarrow, 724 Twinberry, 725 Snowberry; mushrooms 397–400. Winter pauses growth on every planter.
-- Shovel: `ShovelAnimController.TryDig(...)` on click, `CreateTerrainDigHole(GameObject, ref Vector3, ref Quaternion)` on impact (prefix false cancels the hole).
+- Shovel: `ShovelAnimController.TryDig(...)` on click, `CreateTerrainDigHole(GameObject, ref Vector3, ref Quaternion)` on impact (prefix false cancels the hole). To count digs, postfix it with `ref Vector3 position` and keep only `__instance.transform.IsChildOf(LocalPlayer.Transform)`: it also runs for other players' shovels. In multiplayer a client sends the position to the host, which decides.
+
+## Drinkable water on your own structure
+
+- The prompts come from an `InteractableWaterNode`. Copy the rain catcher's (`RainCatcher._waterNode` on recipe 56's `_builtPrefab`); its `_statRecipe` (`Sons.Items.Core.StatRecipe`) is clean water, about +50 hydration per drink.
+- **A copied node shows the prompts but does nothing on E**: lakes use one shared scene node (`DrinkableWaterNode(Clone)`) that `PlayerDrinkPondAction` moves around and listens to. On a copy `OnTakeEvent` and `OnUseEvent` are null, and a null event in that input callback can abort the game. Wire them yourself:
+
+```csharp
+var pond = LocalPlayer.Transform.GetComponentInChildren<TheForest.Player.Actions.PlayerDrinkPondAction>(true);
+var refill = LocalPlayer.Transform.GetComponentInChildren<TheForest.Player.Actions.PlayerRefillContainerAction>(true);
+node.OnTakeEvent = (Il2CppSystem.Action)new Action(() => pond.DrinkFrom(node));
+node.OnUseEvent = (Il2CppSystem.Action)new Action(() => { if (node.HasValidContainerEquipped(out _)) refill.RefillContainer(node, false); });
+```
+
+  Add your own cooldown (~2.5 s): the events fire again while the animation plays. Hide the node (`TrySetActive(false)`) when there is no water left.
+- Water surface: `RainCatcher._liquidSurfaceModel` (a `Cylinder` mesh, shader `Sons/Water/Streams 10 2020 HLSL SSR`, with refraction and SSR). Over a dark bottom it reads as brown mud. For deep, clear water use a `new Material(src)` with `_UnderwaterFogColor` (0.015, 0.03, 0.03), `_UnderwaterFogDensity` 4, `_DeepWaterTint` (0, 0.02, 0.03), `_Smoothness` 0.98, `_Specular` 0.8 grey, `_NormalMaxStrength` 1, `_NormalMinStrength` 0.3: it turns dark and reflects the sky.
+- Testing hydration: dev saves with `godmode on` refill vitals by themselves. Call `DebugConsole.Instance._godmode("off")` and `LocalPlayer.Vitals.SetHydration(30)` before checking that a drink works.
 
 ## Cooking pot
 

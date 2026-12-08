@@ -669,9 +669,9 @@ Craft a wingsuit (cloth, duct tape, rope) and carry it in the backpack. Fall fro
 
 ## Minimap
 
-A low-poly 3D minimap in the bottom-left corner that turns with the view and shows up when it helps (moving fast, a waypoint set, new ground found, a key tap). The pause menu shows the whole island beside its buttons: click for a waypoint, drag, zoom. A fog of war lifts as players explore; it is saved with the world and shared in multiplayer. Terrain, sea, lakes, every standing tree and what players built are drawn as simple meshes.
+Listed as **Modern Minimap**. A low-poly 3D minimap in the bottom-left corner that turns with the view and shows up when it helps (20 m travelled within 5 s, gliding or driving, a waypoint set, new ground found, a key tap). The pause menu becomes a full-screen map: a list of everything on it down the left (hide, highlight or target per item or per group), team markers with a name, colour and GPS icon, buttons for what the minimap shows, and a MAP button that hands it to a gamepad. A fog of war lifts as players explore; it is saved with the world and shared in multiplayer. Terrain, sea, lakes, every standing tree and what players built are drawn as simple meshes, with the game's own GPS icons on top.
 
-**Repo** [ChoqueCastroLD/sotf-minimap](https://github.com/ChoqueCastroLD/sotf-minimap) · **Version** 1.0.0 · **Multiplayer** every player needs it; explored ground and waypoints are shared. Also works in single player.
+**Repo** [ChoqueCastroLD/sotf-minimap](https://github.com/ChoqueCastroLD/sotf-minimap) · **Version** 1.2.0 · **Multiplayer** every player needs it; explored ground and waypoints are shared. Also works in single player.
 
 **Files**:
 - [`Mod.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Mod.cs): the entry point, `ICustomSaveable` for the fog and waypoint, settings, debug commands (`minimap_reveal`, `minimap_fog_reset`, `minimap_waypoint`, `minimap_stats`, `minimap_tune`).
@@ -686,7 +686,10 @@ A low-poly 3D minimap in the bottom-left corner that turns with the view and sho
 - [`Hud.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Hud.cs), [`FullMap.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/FullMap.cs): the corner minimap and the pause-menu map, markers, labels, input.
 - [`Waypoints.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Waypoints.cs), [`Net.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Net.cs): waypoints and the route ribbon; fog blocks and waypoints over one `NetEvent`.
 - [`Shift.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Shift.cs): moves the game's pickup messages above the minimap and back.
-- [`Gfx.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Gfx.cs), [`Lang.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Lang.cs): procedural sprites (rounded panels, arrow, pin) and the hint in 16 languages.
+- [`Gfx.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Gfx.cs), [`Lang.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Lang.cs): procedural sprites (rounded panels, arrow, pin, SDF icons) and the hint in 16 languages.
+- [`Marks.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Marks.cs): the game's GPS marks (caves, vehicles, companions, places) as icons with stable keys.
+- [`Ui.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Ui.cs): a tiny pointer and gamepad layer for the pause map: hit tests, a focus frame moved by direction, tooltips, shaded text.
+- [`Legend.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Legend.cs), [`Places.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Places.cs), [`Editor.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Editor.cs): the list on the full map, team markers (host-kept, saved, synced) and the marker card with typed names.
 
 | Technique | Where | How it works |
 |---|---|---|
@@ -697,6 +700,8 @@ A low-poly 3D minimap in the bottom-left corner that turns with the view and sho
 | **Fog** · Bits, blocks, OR merge | [`Fog.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Fog.cs) `Fog.Stamp`, `Fog.Merge`, `Fog.Save` | 16 m cells, 1 bit each, in 128-byte blocks. Saved deflated and base64 in the world save. Merging is a bitwise OR, so order and repeats don't matter in multiplayer. |
 | **UI** · Inside the pause menu | [`FullMap.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/FullMap.cs) `FullMap.Open`, `FullMap.Input` | `SdkEvents.OnPauseMenuOpened` / `Closed` show a canvas panel beside the menu buttons; the Input System mouse gives click, right click, drag and wheel, and the ground under the cursor comes from a ray marched over the terrain. |
 | **UI** · When to show | [`Hud.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Hud.cs) `Hud.State` | Five times a second: hidden in the inventory, caves, when the HUD is off; up while fast, gliding or driving, with a waypoint, after finding new ground, or for a few seconds after a key tap (double tap pins it). Fades in and out. |
+| **UI** · Gamepad on a custom panel | [`FullMap.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/FullMap.cs) `FullMap.PauseButton`, `FullMap.Pad`; [`Ui.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Ui.cs) `Ui.Step`, `Ui.NavStep` | A MAP button cloned from the pause menu's own (localisation components destroyed, new `onClick`) hands the pad to the map: `EventSystem.sendNavigationEvents = false` while it has it, and a Harmony prefix on `PauseMenu.OnBack` swallows B so it steps back inside the map instead of closing the menu. Focus moves to the nearest target in the pushed direction (distance along plus 2.5 × sideways), with key-repeat timing. |
+| **UI** · Typing into your own field | [`Editor.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Editor.cs) `Editor.Hook`, `Editor.Tick` | `Keyboard.current.add_onTextInput((Il2CppSystem.Action<char>)…)` queues characters while the field is active; the map's own keys are skipped meanwhile. |
 | **Network** · Blocks until acknowledged | [`Net.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Net.cs) `Net.Tick`, `Net.Handle`, `Net.Hello` | A client resends the fog blocks it changed until the host's copy covers them; the host merges and passes them on. On join the host sends every non-empty block and every waypoint. |
 
 **Reusable lessons**
@@ -704,5 +709,6 @@ A low-poly 3D minimap in the bottom-left corner that turns with the view and sho
 - **Measure colours on screen.** The `ClearRenderTarget` colour had to be the same linear value as the vertex colours, not `.gamma`; a pixel sample of a screenshot settled it.
 - **Each Unity struct method is a native call under Il2CppInterop.** `Vector3.Cross`, `normalized`, `Color.linear`, even `Mathf.Clamp01` cost 0.1–0.6 µs each. Plain float maths cut a chunk build from about 3 ms to 0.3 ms ([08](08-performance.md)).
 - **Wait for the game to tell you.** Trees and buildings are read once; after that only the game's own events change the map, so there is no polling.
+- **UI colours blend in linear space.** Low-alpha white on a dark panel looks far brighter than its number; hover and field fills ended up at alpha 0.02–0.07. A TMP material with `UNDERLAY_ON` makes text readable over any ground without plates.
 - **Load and draw in pieces.** Ground chunks are built nearest first, within 2 ms a frame, and freed far away; the map repaints only when the view moved or something changed.
 

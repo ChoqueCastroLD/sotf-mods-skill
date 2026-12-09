@@ -1,6 +1,6 @@
 # Example mods: a technique dictionary
 
-Twelve complete, published mods whose source is open (MIT), written with the rules in this skill. Use them as working references: when you need a technique, find it below, open the linked file, read the named class or method, and adapt it to your mod. Each entry lists the files, a table of techniques (what, where, how) and the lessons worth reusing.
+Thirteen complete, published mods whose source is open (MIT), written with the rules in this skill. Use them as working references: when you need a technique, find it below, open the linked file, read the named class or method, and adapt it to your mod. Each entry lists the files, a table of techniques (what, where, how) and the lessons worth reusing.
 
 - Built for RedLoader 0.8.6 and the current game. The versions named here are the ones described; `main` may have moved on, so methods are named rather than line numbers.
 - Read the code before copying it. Ids, timings and offsets are tuned for that mod, and anything you reuse still follows the golden rules: verify the API, test in the real game, keep it multiplayer-safe ([SKILL.md](../SKILL.md)).
@@ -15,7 +15,7 @@ Twelve complete, published mods whose source is open (MIT), written with the rul
 | Build a held model from other items' meshes, bend or pose it every frame | [Garden Beds](#garden-beds), [Gone Fishing](#gone-fishing) |
 | Crafting recipes, making a vanilla item an ingredient | [Gone Fishing](#gone-fishing), [Garden Beds](#garden-beds) |
 | Craft from code with the game's recipe database | [Quick Inventory](#quick-inventory) |
-| Custom blueprint structure, ghost fix-up, book page, SDK GC pin | [Bring the Printer](#bring-the-printer), [Garden Beds](#garden-beds) (compost bins), [Water Wells](#water-wells) (a blueprint with no book page, placed by the mod) |
+| Custom blueprint structure, ghost fix-up, book page, SDK GC pin | [Bring the Printer](#bring-the-printer), [Hot Air Balloon](#hot-air-balloon) (a blueprint that becomes a vehicle), [Garden Beds](#garden-beds) (compost bins), [Water Wells](#water-wells) (a blueprint with no book page, placed by the mod) |
 | Place or reshape a vanilla structure from code | [Garden Beds](#garden-beds) (sunken planters) |
 | Electricity: wiring, power state, a device that runs on solar | [Bring the Printer](#bring-the-printer) |
 | Reuse a real game device (bunker printer) on your own structure | [Bring the Printer](#bring-the-printer) |
@@ -41,7 +41,7 @@ Twelve complete, published mods whose source is open (MIT), written with the rul
 | Dedicated server support | [Gone Fishing](#gone-fishing), [Bring the Printer](#bring-the-printer) |
 | World save and per-player save (`ICustomSaveable`), restoring lost structures | [Garden Beds](#garden-beds), [Bring the Printer](#bring-the-printer), [Captives](#captives), [Gone Fishing](#gone-fishing), [Cryptids of the Forest](#cryptids-of-the-forest), [Joyride](#joyride), [Drones](#drones) (a mod item kept in the hands across a save) |
 | Localization in up to 16 languages | [Garden Beds](#garden-beds), [Quick Inventory](#quick-inventory), [Joyride](#joyride), [Drones](#drones), [Wingsuit](#wingsuit) |
-| Hooks and caches instead of scans, throttled ticks, error dedupe | all twelve |
+| Hooks and caches instead of scans, throttled ticks, error dedupe | all thirteen |
 | Tick at render start so visuals follow the hand | [Gone Fishing](#gone-fishing) |
 | Debug commands and test hooks | [Gone Fishing](#gone-fishing), [Bring the Printer](#bring-the-printer), [Captives](#captives), [Cryptids of the Forest](#cryptids-of-the-forest), [Joyride](#joyride), [Drones](#drones) (`drones_tune` for public statics) |
 | Generate a book page image with Pillow | [Bring the Printer](#bring-the-printer) |
@@ -77,6 +77,8 @@ Twelve complete, published mods whose source is open (MIT), written with the rul
 | A held two-handed mod item on a vanilla pose (the binoculars), and the animator item id reset when it is put away | [Drones](#drones) |
 | Drop the game's real grenades, molotovs and time bombs from code (`impactObject` primed where it lands) | [Drones](#drones) |
 | A screen-space flight display: static on cuts, a predicted drop marker | [Drones](#drones) |
+| Buoyancy from heat, a layered wind field computed the same on every machine | [Hot Air Balloon](#hot-air-balloon) |
+| Carry players on a moving object, the game's own climbing rope hung from it | [Hot Air Balloon](#hot-air-balloon) |
 | Take over the player's movement (own the rigidbody velocity, gravity and fall damage off, your own landing judged) | [Wingsuit](#wingsuit) |
 | Pose other players' bodies (hand IK on your own grips, the hips leaned after IK) and build cloth wings between the bones each frame | [Wingsuit](#wingsuit) |
 | Show another item's model as yours on the backpack and crafting mats, recolour it on the sheen shader | [Wingsuit](#wingsuit) |
@@ -722,3 +724,29 @@ Listed as **Modern Minimap**. A low-poly 3D minimap in the bottom-left corner th
 - **UI colours blend in linear space.** Low-alpha white on a dark panel looks far brighter than its number; hover and field fills ended up at alpha 0.02–0.07. A TMP material with `UNDERLAY_ON` makes text readable over any ground without plates.
 - **Load and draw in pieces.** Ground chunks are built nearest first, within 2 ms a frame, and freed far away; the map repaints only when the view moved or something changed.
 
+## Hot Air Balloon
+
+Build a hot air balloon from the blueprint book (16 cloth, 24 sticks, 8 rope, 4 planks, 2 wire, 1 tech mesh), fuel the burner with vodka, light it with a lighter and drift with the wind. Up to four players in the basket: the pilot fires the burner (Sprint) and opens the vent (Crouch); the wind turns and grows with height, so steering is choosing your height. A climbing rope hangs from the rim; bullets, arrows, blades and blasts make holes, patched with cloth on the ground.
+
+**Repo** [ChoqueCastroLD/sotf-hot-air-balloon](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon) · **Version** 1.0.0 · **Multiplayer** every player needs it; the host owns each balloon's state, the pilot flies it on their own machine. Also works in single player.
+
+**Files**:
+- [`Mod.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Mod.cs): the entry point, settings, debug commands (`balloon_spawn`, `balloon_fuel`, `balloon_hurt`, `balloon_remove`, `balloon_status`, `balloon_tune`).
+- [`Core.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Core.cs): boot, world enter/leave, the tick and late tick, error dedupe, ground height, players by id.
+- [`Balloon.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Balloon.cs): `Tune` (all the numbers) and one balloon: heat, buoyancy, drag toward the wind, ground contact, the envelope inflating and sagging, the `DamageNode` that takes hits.
+- [`Wind.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Wind.cs): the wind field, layered by height, the same on every machine from the host's seed.
+- [`Blueprint.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Blueprint.cs), [`Model.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Model.cs), [`Parts.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Parts.cs): the blueprint (one ingredient per piece) and the real balloon built from the game's own meshes and materials plus a few shapes made in code (envelope, coil, can).
+- [`Fleet.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Fleet.cs): every balloon, the save, the host's decisions, the prompts at the basket.
+- [`Ride.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Ride.cs): the local player held at their corner, flying from the burner corner, stepping out or jumping off.
+- [`Rope.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Rope.cs): the game's own climbing rope hung from the rim and carried along as the balloon drifts.
+- [`Net.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Net.cs): one `NetEvent`: host-owned state changes, and the pilot's position a dozen times a second.
+- [`Fx.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Fx.cs), [`Legend.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Legend.cs), [`Lang.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Lang.cs): flames, light, sounds; the controls legend (hidden with the HUD); 16 languages.
+
+| Technique | Where | How it works |
+|---|---|---|
+| **Physics** · Buoyancy from heat | [`Balloon.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Balloon.cs) `Tune`, the flight step | Lift is the weight of the air the envelope pushes away minus the hot air inside (`Volume`, `Air`, `Ambient` in kelvin), against the empty weight plus 80 kg per rider. The burner adds heat, it cools toward the outside air (faster with holes and the vent), and the pilot light alone holds a little warmth that never lifts. The heat lags, so the balloon is slow to answer like a real one. |
+| **Physics** · Steering by height | [`Wind.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Wind.cs) `Wind.At` | Direction from the game's `WindManager` wind zone, turned further with height (a sine and Perlin noise in ~80 m layers) and stronger higher up, slowed near the ground. Seeded by the host and the in-game day, so every machine computes the same field without sending it. |
+| **Multiplayer** · Pilot-owned movement | [`Net.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Net.cs), `Balloon.Mine` | The player at the burner corner simulates the balloon and sends its pose ~12 times a second; everyone else interpolates. With no pilot the host simulates. Seats, fuel, holes, the rope and the burner are host-decided state changes. |
+| **Player** · Riding a moving object | [`Ride.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Ride.cs) `Ride.Late` | The player's rigidbody is held kinematic at their corner in a late update, turned with the basket; climbing in is a short eased glide over the rim, not a cut. A hard touchdown hurts through `Stats.HitFromTrap`. |
+| **Player** · The game's own rope | [`Rope.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Rope.cs) | A vanilla climbing rope hung from the rim, long enough to reach the ground (up to 80 m), climbed with `PlayerClimbRopeAction`; whoever is on it is carried as the balloon drifts, and reaching the rim boards them. |
+| **Damage** · Holes | `Balloon` hitbox, `Shot` | A trigger sphere with a `DamageNode` on the envelope; `RegisterImpactCallback` turns a hit into one hole, a blast (60+ damage) into four. Holes cool the air faster, shrink the envelope and, past a limit, make it sway and spin. |

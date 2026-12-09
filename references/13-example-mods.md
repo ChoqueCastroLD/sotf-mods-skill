@@ -733,7 +733,7 @@ Listed as **Modern Minimap**. A low-poly 3D minimap in the bottom-left corner th
 
 ## Hot Air Balloon
 
-Build a hot air balloon from the blueprint book (16 cloth, 24 sticks, 8 rope, 4 planks, 2 wire, 1 tech mesh), fuel the burner with vodka, light it with a lighter and drift with the wind. Up to four players in the basket: the pilot fires the burner (Sprint) and opens the vent (Crouch); the wind turns and grows with height, so steering is choosing your height. A climbing rope hangs from the rim; bullets, arrows, blades and blasts make holes, patched with cloth on the ground.
+Build a hot air balloon from the blueprint book (16 cloth, 24 sticks, 8 rope, 4 planks, 2 wire, 1 tech mesh), fuel the burner with vodka, light it and drift with the wind. Up to four players in the basket: the pilot fires the burner (Sprint) and opens the vent (Crouch); the wind turns and grows with height, so steering is choosing your height. A climbing rope hangs from the rim; bullets, arrows, blades and blasts make holes, patched with cloth on the ground.
 
 **Repo** [ChoqueCastroLD/sotf-hot-air-balloon](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon) · **Version** 1.0.0 · **Multiplayer** every player needs it; the host owns each balloon's state, the pilot flies it on their own machine. Also works in single player.
 

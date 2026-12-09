@@ -27,6 +27,10 @@ Sons of the Forest uses **Photon Bolt** (`bolt.dll`, `bolt.user.dll`, `Bolt.Unit
 
 Item exchanges (a client gives items to a host-owned object): the client removes the items first and sends the request; the host answers with what it could not use and the client adds those back. When the host itself is the one asking (`from == null` in `Read`), refund locally instead of sending.
 
+**First wins for anything that hands out or costs items** (salvaging a wreck, repairing, swapping a battery): the client only asks; the host checks the object still needs it (still a wreck, still hurt), applies it for everyone and tells only the winner, by player id, to add or remove the items. Doing the inventory change on the client before asking lets two players pressing E within lag both get the parts ([Drones](13-example-mods.md#drones) 1.0.3).
+
+**Something a player carries must survive them leaving.** On the host's slow tick, if the holder is missing from the player list two ticks in a row, put the thing down at their last known feet position and broadcast it; while they are present, keep that position up to date so a save never writes `Vector3.zero` ([Joyride](13-example-mods.md#joyride) 1.0.9 motors). A process that dies without quitting stays in `PlayerTracker` until Bolt times the connection out (about 2 minutes on LocalCoop), so test leaving with a real quit when you need it fast.
+
 ## Custom packets: `SonsSdk.Networking.Packets`
 
 ```csharp

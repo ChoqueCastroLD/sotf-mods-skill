@@ -97,6 +97,7 @@ var t = AppDomain.CurrentDomain.GetAssemblies().First(a => a.GetName().Name == "
 | Trap | What happens | Do this |
 |---|---|---|
 | `SonsSaveTools.Register` twice with the same name | throws | register once (idempotent `Setup()`) |
+| `Physics.RaycastNonAlloc` with a managed `RaycastHit[]` | the hits are copied into a temporary IL2CPP array and never come back, so the buffer stays empty | allocate the buffer once as `Il2CppStructArray<RaycastHit>` and pass that ([Gone Fishing](13-example-mods.md#gone-fishing) 2.5.4 `Tackle.WaterAt`) |
 | `IOnInWorldUpdateReceiver` for background logic | stops while inventory, book or menus are open | `GlobalEvents.OnUpdate` |
 | Registering items in `OnGameStart` | the item vanishes from the inventory on a cold start | `OnSdkInitialized` + `BeforeLoadSave` |
 | `AfterSaveLoading` to clean up after a save | it is a prefix in 0.8.6, runs before the save is written | treat it as "before save" |

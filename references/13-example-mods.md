@@ -94,7 +94,7 @@ Twelve complete, published mods whose source is open (MIT), written with the rul
 
 Craft a stone or steel hoe to till grassy ground into garden beds, water them (flask, pot, rain, rain catchers) to double their growth speed, and fill compost bins whose compost, thrown from a cooking pot, gives bonus harvests and keeps beds growing in winter.
 
-**Repo** [ChoqueCastroLD/sotf-garden-beds](https://github.com/ChoqueCastroLD/sotf-garden-beds) · **Version** 2.1.0 · **Multiplayer** every player needs it. Host-authoritative state, clients predict and the host refunds; also works in single player.
+**Repo** [ChoqueCastroLD/sotf-garden-beds](https://github.com/ChoqueCastroLD/sotf-garden-beds) · **Version** 2.1.2 · **Multiplayer** every player needs it. Host-authoritative state, clients predict and the host refunds; also works in single player.
 
 **Files**:
 - [`GardenBeds.cs`](https://github.com/ChoqueCastroLD/sotf-garden-beds/blob/main/GardenBeds.cs): the `SonsMod` entry point (save registration, update tick, scene reset). Also `Beds` (tilling, grid snapping, reshaping the planter, shovel and structure patches) and `Net` (the Bolt `NetEvent` that carries every packet kind).
@@ -150,7 +150,7 @@ Craft a stone or steel hoe to till grassy ground into garden beds, water them (f
 
 Craft an improvised fishing rod with a golf-ball bobber, cast it into lakes, rivers or the ocean, tease and strike fish, fight them to shore, catch rare species and junk, and hang rare fish on a trophy mount.
 
-**Repo** [ChoqueCastroLD/sotf-gone-fishing](https://github.com/ChoqueCastroLD/sotf-gone-fishing) · **Version** 2.5.3 · **Multiplayer** every player needs it, and a dedicated server too (it only relays line packets). Catches stay local; only the line visuals are synced.
+**Repo** [ChoqueCastroLD/sotf-gone-fishing](https://github.com/ChoqueCastroLD/sotf-gone-fishing) · **Version** 2.5.4 · **Multiplayer** every player needs it, and a dedicated server too (it only relays line packets). Catches stay local; only the line visuals are synced.
 
 **Files**:
 - [`GoneFishing.cs`](https://github.com/ChoqueCastroLD/sotf-gone-fishing/blob/main/GoneFishing.cs): the `SonsMod` entry point. It holds the lifecycle, the `ICustomSaveable` save, packet registration, the render-hook tick with error containment, and the `givefishing` command.
@@ -207,7 +207,7 @@ Craft an improvised fishing rod with a golf-ball bobber, cast it into lakes, riv
 
 Players knock down or stun regular cannibals, men and women, bind them with rope and lead them on a leash. They tie them to a Standing Stick at camp, feed them and break their will. Broken captives become thralls that follow, guard, fight and gather sticks and rocks, carry 15 kinds of melee weapon, wear armour and let the player sleep next to them.
 
-**Repo** [ChoqueCastroLD/sotf-captives](https://github.com/ChoqueCastroLD/sotf-captives) · **Version** 1.6.1 · **Multiplayer** every player needs it. Host-authoritative: the host simulates every captive, clients mirror 4 Hz snapshots and send requests.
+**Repo** [ChoqueCastroLD/sotf-captives](https://github.com/ChoqueCastroLD/sotf-captives) · **Version** 1.6.3 · **Multiplayer** every player needs it. Host-authoritative: the host simulates every captive, clients mirror 4 Hz snapshots and send requests.
 
 **Files**:
 - [`Captives.cs`](https://github.com/ChoqueCastroLD/sotf-captives/blob/main/Captives.cs): `SonsMod` entry point. Holds the `ICustomSaveable<Data>` save hooks, the packet registration, the tick and late-update wiring with error dedupe, the `VailActor.ChooseNextAction` "no think" patch and the `captives` debug command.
@@ -327,7 +327,7 @@ Break a bunker 3D printer for parts, take its laptop, and rebuild a working 3D p
 
 A fast 2D replacement for the inventory key: a bag grid with painted icons, category filters, type-to-search and tooltips, plus a 2D crafting cloth that crafts from the game's own recipes.
 
-**Repo** [ChoqueCastroLD/sotf-quick-inventory](https://github.com/ChoqueCastroLD/sotf-quick-inventory) · **Version** 1.0.1 · **Multiplayer** client-side only. Each player can use it alone; it has no network code of its own.
+**Repo** [ChoqueCastroLD/sotf-quick-inventory](https://github.com/ChoqueCastroLD/sotf-quick-inventory) · **Version** 1.0.5 · **Multiplayer** client-side only. Each player can use it alone; it has no network code of its own.
 
 **Files**:
 - [`QuickInventory.cs`](https://github.com/ChoqueCastroLD/sotf-quick-inventory/blob/main/QuickInventory.cs): the `SonsMod` entry point (Harmony auto-patching, scene and game-start hooks), the `Safe` error wrapper, and the Harmony prefix on `PlayerInventory.ToggleInventoryCallback`.
@@ -389,7 +389,7 @@ A fast 2D replacement for the inventory key: a bag grid with painted icons, cate
 
 Two optional cryptid minibosses built on the game's own AI bodies, ragdolls, trees and items. Take a torn note from a marked oak and the Slender Man hunts you through three phases (blinks, grabs, felled trees, a tree shield, copies, a jumpscare); chop down a giant lair tree in the west and a giant Bigfoot comes out and fights in rounds (stalking, thrown rocks, logs, trees and real corpses, leaps, charges, holding a player or Kelvin/Virginia as a shield).
 
-**Repo** [ChoqueCastroLD/sotf-cryptids](https://github.com/ChoqueCastroLD/sotf-cryptids) · **Version** 1.1.5 · **Multiplayer** every player needs it. The host runs both cryptids; clients get snapshots and effect events and play everything on their own machine, and each machine only moves and hurts its own player. Also works in single player.
+**Repo** [ChoqueCastroLD/sotf-cryptids](https://github.com/ChoqueCastroLD/sotf-cryptids) · **Version** 1.1.6 · **Multiplayer** every player needs it. The host runs both cryptids; clients get snapshots and effect events and play everything on their own machine, and each machine only moves and hurts its own player. Also works in single player.
 
 **Files**:
 - [`Mod.cs`](https://github.com/ChoqueCastroLD/sotf-cryptids/blob/main/Mod.cs): the `SonsMod` entry point (`ICustomSaveable<Data>`, `IOnBeforeLoadSaveReceiver`, item registration) and the `cryptids_slender_*` / `cryptids_bigfoot_*` console commands.
@@ -445,7 +445,7 @@ Two optional cryptid minibosses built on the game's own AI bodies, ragdolls, tre
 
 Drive the vehicles the game already left on the island: excavators that crawl on tracks, knock trees down and work a real arm, and old boats that run once you carry an outboard motor to them and fit it. Fuel them with vodka bottles, take friends, Kelvin and Virginia along, and find every vehicle where you parked it.
 
-**Repo** [ChoqueCastroLD/sotf-joyride](https://github.com/ChoqueCastroLD/sotf-joyride) · **Version** 1.0.8 · **Multiplayer** every player needs it. The host owns seats, fuel, motors and everything done to creatures and trees; whoever drives or pushes a vehicle owns its pose and the host relays it. Also works in single player. Dedicated servers are not covered (unverified).
+**Repo** [ChoqueCastroLD/sotf-joyride](https://github.com/ChoqueCastroLD/sotf-joyride) · **Version** 1.0.9 · **Multiplayer** every player needs it. The host owns seats, fuel, motors and everything done to creatures and trees; whoever drives or pushes a vehicle owns its pose and the host relays it. Also works in single player. Dedicated servers are not covered (unverified).
 
 **Files**:
 - [`Mod.cs`](https://github.com/ChoqueCastroLD/sotf-joyride/blob/main/Mod.cs): the `SonsMod` entry point (`ICustomSaveable<Data>`) and the three debug commands.
@@ -508,7 +508,7 @@ Drive the vehicles the game already left on the island: excavators that crawl on
 
 Craft an FPV drone and its controller. Fly it through its own camera, send it to hover, follow you, circle a spot, watch from high above or come back, and drop grenades, molotovs and time bombs on whatever is below. It hits trees at any height, breaks in crashes, drowns in water, can be shot down, and the cannibals hear it and come to look.
 
-**Repo** [ChoqueCastroLD/sotf-drones](https://github.com/ChoqueCastroLD/sotf-drones) · **Version** 1.0.1 · **Multiplayer** every player needs it. Host-authoritative `NetEvent`: the host decides who picks up or takes over a drone and runs everything done to creatures; each player flies their own drone and sends its pose, and the host relays it. Also works in single player. Dedicated servers are not covered (unverified).
+**Repo** [ChoqueCastroLD/sotf-drones](https://github.com/ChoqueCastroLD/sotf-drones) · **Version** 1.0.3 · **Multiplayer** every player needs it. Host-authoritative `NetEvent`: the host decides who picks up or takes over a drone and runs everything done to creatures; each player flies their own drone and sends its pose, and the host relays it. Also works in single player. Dedicated servers are not covered (unverified).
 
 **Files**:
 - [`Mod.cs`](https://github.com/ChoqueCastroLD/sotf-drones/blob/main/Mod.cs): the `SonsMod` entry point (`ICustomSaveable<Data>`, `IOnBeforeLoadSaveReceiver`) and the 15 `[DebugCommand]`s.

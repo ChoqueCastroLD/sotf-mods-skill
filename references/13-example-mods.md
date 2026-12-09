@@ -1,6 +1,6 @@
 # Example mods: a technique dictionary
 
-Thirteen complete, published mods whose source is open (MIT), written with the rules in this skill. Use them as working references: when you need a technique, find it below, open the linked file, read the named class or method, and adapt it to your mod. Each entry lists the files, a table of techniques (what, where, how) and the lessons worth reusing.
+Fourteen complete, published mods whose source is open (MIT), written with the rules in this skill. Use them as working references: when you need a technique, find it below, open the linked file, read the named class or method, and adapt it to your mod. Each entry lists the files, a table of techniques (what, where, how) and the lessons worth reusing.
 
 - Built for RedLoader 0.8.6 and the current game. The versions named here are the ones described; `main` may have moved on, so methods are named rather than line numbers.
 - Read the code before copying it. Ids, timings and offsets are tuned for that mod, and anything you reuse still follows the golden rules: verify the API, test in the real game, keep it multiplayer-safe ([SKILL.md](../SKILL.md)).
@@ -41,7 +41,7 @@ Thirteen complete, published mods whose source is open (MIT), written with the r
 | Dedicated server support | [Gone Fishing](#gone-fishing), [Bring the Printer](#bring-the-printer) |
 | World save and per-player save (`ICustomSaveable`), restoring lost structures | [Garden Beds](#garden-beds), [Bring the Printer](#bring-the-printer), [Captives](#captives), [Gone Fishing](#gone-fishing), [Cryptids of the Forest](#cryptids-of-the-forest), [Joyride](#joyride), [Drones](#drones) (a mod item kept in the hands across a save) |
 | Localization in up to 16 languages | [Garden Beds](#garden-beds), [Quick Inventory](#quick-inventory), [Joyride](#joyride), [Drones](#drones), [Wingsuit](#wingsuit) |
-| Hooks and caches instead of scans, throttled ticks, error dedupe | all thirteen |
+| Hooks and caches instead of scans, throttled ticks, error dedupe | all fourteen |
 | Tick at render start so visuals follow the hand | [Gone Fishing](#gone-fishing) |
 | Debug commands and test hooks | [Gone Fishing](#gone-fishing), [Bring the Printer](#bring-the-printer), [Captives](#captives), [Cryptids of the Forest](#cryptids-of-the-forest), [Joyride](#joyride), [Drones](#drones) (`drones_tune` for public statics) |
 | Generate a book page image with Pillow | [Bring the Printer](#bring-the-printer) |
@@ -84,6 +84,10 @@ Thirteen complete, published mods whose source is open (MIT), written with the r
 | Show another item's model as yours on the backpack and crafting mats, recolour it on the sheen shader | [Wingsuit](#wingsuit) |
 | Speed feedback: wind layers, field of view, camera shake, air streaks, near-miss whooshes | [Wingsuit](#wingsuit) |
 | Let other mods call yours without a reference (`AppDomain.SetData` with delegates) | [Wingsuit](#wingsuit) |
+| Fixed-wing flight: lift and drag from the angle of attack, a stall, slip, a thin-air ceiling, skids, wheels and a brake on the ground | [Wright Flyer](#wright-flyer) |
+| A chase camera that leans into turns, orbits with the mouse and never goes through the ground (a second HDRP camera) | [Wright Flyer](#wright-flyer) |
+| Call another mod's API at runtime: open a wingsuit when jumping out, fold it when sitting down | [Wright Flyer](#wright-flyer) |
+| Upgrades fitted on a vehicle from the player's inventory, host-checked and synced | [Wright Flyer](#wright-flyer) |
 | Draw your own 3D view into a texture with a `CommandBuffer` (no second camera), per-vertex-coloured meshes on a simple unlit shader | [Minimap](#minimap) |
 | Read every tree on the island once and keep it current from the game's own felled / regrown events | [Minimap](#minimap) |
 | Follow structures as they are built and torn down (`RegisterStructureCreatedAction`, `ScrewStructureManager.Register`) | [Minimap](#minimap) |
@@ -750,3 +754,29 @@ Build a hot air balloon from the blueprint book (16 cloth, 24 sticks, 8 rope, 4 
 | **Player** · Riding a moving object | [`Ride.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Ride.cs) `Ride.Late` | The player's rigidbody is held kinematic at their corner in a late update, turned with the basket; climbing in is a short eased glide over the rim, not a cut. A hard touchdown hurts through `Stats.HitFromTrap`. |
 | **Player** · The game's own rope | [`Rope.cs`](https://github.com/ChoqueCastroLD/sotf-hot-air-balloon/blob/main/Rope.cs) | A vanilla climbing rope hung from the rim, long enough to reach the ground (up to 80 m), climbed with `PlayerClimbRopeAction`; whoever is on it is carried as the balloon drifts, and reaching the rim boards them. |
 | **Damage** · Holes | `Balloon` hitbox, `Shot` | A trigger sphere with a `DamageNode` on the envelope; `RegisterImpactCallback` turns a hit into one hole, a blast (60+ damage) into four. Holes cool the air faster, shrink the envelope and, past a limit, make it sway and spin. |
+
+## Wright Flyer
+
+Build a 1903-style biplane from the blueprint book (18 cloth, 30 sticks, 8 rope, 4 planks, 2 wire, 1 circuit board, 1 tech mesh), fill its battery box and fly. Two seats: the pilot (Sprint/Crouch throttle, W/S nose, A/D bank) and a passenger who can take the controls whenever the pilot's seat is free, even in the air. Upgrades fitted on the flyer (two bigger battery boxes, a second motor, wheels), damage from hard landings and collisions, repairs with duct tape, taxiing on the water, and jumping out into a wingsuit.
+
+**Repo** [ChoqueCastroLD/sotf-wright-flyer](https://github.com/ChoqueCastroLD/sotf-wright-flyer) · **Version** 1.0.0 · **Multiplayer** every player needs it; the host owns each flyer's state, the pilot flies it on their own machine. Also works in single player.
+
+**Files**:
+- [`Mod.cs`](https://github.com/ChoqueCastroLD/sotf-wright-flyer/blob/main/Mod.cs): the entry point, settings, debug commands (`flyer_spawn`, `flyer_charge`, `flyer_upgrade`, `flyer_hurt`, `flyer_repair`, `flyer_board`, `flyer_auto`, `flyer_launch`, `flyer_status`, `flyer_tune`).
+- [`Plane.cs`](https://github.com/ChoqueCastroLD/sotf-wright-flyer/blob/main/Plane.cs): `Tune` (all the numbers) and one flyer: thrust from the battery, lift and drag, stall, slip, ground and water contact, damage.
+- [`Blueprint.cs`](https://github.com/ChoqueCastroLD/sotf-wright-flyer/blob/main/Blueprint.cs), [`Model.cs`](https://github.com/ChoqueCastroLD/sotf-wright-flyer/blob/main/Model.cs), [`Parts.cs`](https://github.com/ChoqueCastroLD/sotf-wright-flyer/blob/main/Parts.cs): the blueprint and the real flyer built from game meshes plus shapes made in code (wings, tubes, twisted propeller blades with box-projected UVs).
+- [`Fleet.cs`](https://github.com/ChoqueCastroLD/sotf-wright-flyer/blob/main/Fleet.cs): every flyer, the save, the host's decisions, the prompts (seats, batteries, upgrades, repairs) and their costs.
+- [`Ride.cs`](https://github.com/ChoqueCastroLD/sotf-wright-flyer/blob/main/Ride.cs): the local player held in a seat, the flight inputs, stepping off, jumping out, the wingsuit API.
+- [`View.cs`](https://github.com/ChoqueCastroLD/sotf-wright-flyer/blob/main/View.cs): the chase camera.
+- [`Net.cs`](https://github.com/ChoqueCastroLD/sotf-wright-flyer/blob/main/Net.cs): one `NetEvent`: host-owned actions (board, leave, charge, repair, hurt, upgrade) and the pilot's pose.
+- [`Fx.cs`](https://github.com/ChoqueCastroLD/sotf-wright-flyer/blob/main/Fx.cs), [`Legend.cs`](https://github.com/ChoqueCastroLD/sotf-wright-flyer/blob/main/Legend.cs), [`Lang.cs`](https://github.com/ChoqueCastroLD/sotf-wright-flyer/blob/main/Lang.cs): motor, wind and creak sounds, smoke from a damaged motor; the controls legend; 16 languages.
+
+| Technique | Where | How it works |
+|---|---|---|
+| **Physics** · Fixed-wing flight | [`Plane.cs`](https://github.com/ChoqueCastroLD/sotf-wright-flyer/blob/main/Plane.cs) the flight step | Lift grows with the angle of attack up to `Stall` (15°) and falls off past it; drag grows with lift; sideways slip is pushed back by the wings and rudders. Thrust comes from the motors while the batteries last, so an empty box makes a glider. The air thins above `Ceiling`. |
+| **Physics** · Ground and water | `Plane.OnGround` | Skids grip more than wheels (`SkidGrip`, `WheelGrip`); holding the throttle down with the motor stopped works a brake (`Brake`). On the sea it floats with a speed-squared drag, so it taxis but never reaches take-off speed. Touchdowns faster than `SafeTouch` and collisions damage it. |
+| **Camera** · Chase view | [`View.cs`](https://github.com/ChoqueCastroLD/sotf-wright-flyer/blob/main/View.cs) `View.Place` | A second HDRP camera copied from the main one, whose `cullingMask` goes to 0. It leans with the bank, orbits with the mouse and drifts back behind; a `SphereCast` and the ground height keep it out of cliffs and terrain. |
+| **Mods** · Wingsuit tie-in | [`Ride.cs`](https://github.com/ChoqueCastroLD/sotf-wright-flyer/blob/main/Ride.cs) `Ride.JumpOff`, `FoldWingsuit` | Reads `AppDomain.CurrentDomain.GetData("wingsuit.api")`: `Deploy` with the flyer's velocity when jumping out, `Fold` when a seat catches a gliding player. With an older Wingsuit (no `Fold`) the seat is refused until they land. |
+| **Multiplayer** · Pilot-owned movement | [`Net.cs`](https://github.com/ChoqueCastroLD/sotf-wright-flyer/blob/main/Net.cs), `Plane.Mine` | The pilot simulates and sends the pose; everyone else interpolates. With no pilot (they jumped) the host flies it on. Seat changes, batteries, upgrades, damage and repairs are host-decided. |
+| **Items** · Upgrades from the inventory | `Fleet.Upgrade`, `RackCost`, `MotorCost`, `WheelCost` | The prompt shows the cost; the client asks, the host checks and applies, and the new parts are built onto the model on every machine. |
+

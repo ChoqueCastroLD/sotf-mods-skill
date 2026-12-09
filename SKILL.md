@@ -57,7 +57,7 @@ The cookbook has verified recipes for: player and inventory (without the 3D mat 
 
 Harmony: static patch classes, `nameof()`, prefix/postfix only, filter by your ids first ([05](references/05-il2cpp-gotchas.md#harmony)).
 
-To see a technique inside a complete, published mod, look it up in the example mods dictionary ([13](references/13-example-mods.md)): thirteen open-source mods, each with its files, techniques and the methods that implement them.
+To see a technique inside a complete, published mod, look it up in the example mods dictionary ([13](references/13-example-mods.md)): fourteen open-source mods, each with its files, techniques and the methods that implement them.
 
 ### 6. Make it fast and multiplayer-safe ([08](references/08-performance.md), [07](references/07-multiplayer.md))
 

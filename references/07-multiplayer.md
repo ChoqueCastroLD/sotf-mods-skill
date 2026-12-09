@@ -179,6 +179,8 @@ Other players see your custom held item only if their copy of your avatar has th
 - `manifest.json` `"platform": "Universal"` (or `Server`), otherwise the server doesn't load the mod. Dependencies go in the server's `Libs/`.
 - `OnSdkInitialized` is **not** called on a dedicated server (no title scene). Put registration (packets, saveables, update hooks) in an idempotent `Setup()` that is also called from `IOnBeforeLoadSaveReceiver.OnBeforeLoadSave` and `OnGameStart`.
 - Guard every `LocalPlayer` access with `!LoaderEnvironment.IsDedicatedServer`.
+- At `OnGameStart` the server has no terrain or colliders yet. Before putting saved objects back, wait until `Terrain.activeTerrain` exists and a downward raycast hits (check twice a second, only until it does), otherwise they fall through to y=0.
+- The server has its own hidden player (a Bolt entity at the spawn point). It shows up in `PlayerTracker.AllPlayers` on the server and on every client. Look players up by id; don't count them or pick "the nearest player" from that list without skipping it.
 - Server logs: `<ServerDir>/_RedLoader/Latest.log` for `RLog`; game exceptions go to the server's stdout.
 - RedLoader 0.8+ does not run on Linux Docker servers (issue #44).
 - Joining a server from a test client by IP: `CoopSteamManager.ShowDedicatedServerJoinByIpDialog("<LAN IP>:<game port>")` then `ModalDialogManager._instance.Current.OnOption1()`. Loopback or the query port fail with NotFound.

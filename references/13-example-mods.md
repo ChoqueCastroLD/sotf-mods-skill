@@ -510,7 +510,7 @@ Drive the vehicles the game already left on the island: excavators that crawl on
 
 Craft an FPV drone and its controller. Fly it through its own camera, send it to hover, follow you, circle a spot, watch from high above or come back, and drop grenades, molotovs and time bombs on whatever is below. It hits trees at any height, breaks in crashes, drowns in water, can be shot down, and the cannibals hear it and come to look.
 
-**Repo** [ChoqueCastroLD/sotf-drones](https://github.com/ChoqueCastroLD/sotf-drones) · **Version** 1.0.3 · **Multiplayer** every player needs it. Host-authoritative `NetEvent`: the host decides who picks up or takes over a drone and runs everything done to creatures; each player flies their own drone and sends its pose, and the host relays it. Also works in single player. Dedicated servers are not covered (unverified).
+**Repo** [ChoqueCastroLD/sotf-drones](https://github.com/ChoqueCastroLD/sotf-drones) · **Version** 1.0.4 · **Multiplayer** every player needs it. Host-authoritative `NetEvent`: the host decides who picks up or takes over a drone and runs everything done to creatures; each player flies their own drone and sends its pose, and the host relays it. Also works in single player. Dedicated servers are not covered (unverified).
 
 **Files**:
 - [`Mod.cs`](https://github.com/ChoqueCastroLD/sotf-drones/blob/main/Mod.cs): the `SonsMod` entry point (`ICustomSaveable<Data>`, `IOnBeforeLoadSaveReceiver`) and the 15 `[DebugCommand]`s.

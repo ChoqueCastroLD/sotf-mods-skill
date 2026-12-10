@@ -92,6 +92,7 @@ Thirteen complete, published mods whose source is open (MIT), written with the r
 | A bitmask of explored cells saved with the world and merged between players | [Minimap](#minimap) |
 | Move a vanilla HUD element out of the way and put it back exactly | [Minimap](#minimap) |
 | Cheap per-vertex maths: plain floats instead of `Vector3`/`Color` methods (each one is a native call) | [Minimap](#minimap) |
+| Follow the game's snow and winter (`SnowHeightManager.GetSnowDepthAtHeight`, `SeasonsManager.ActiveSeason`) and repaint when they change | [Minimap](#minimap) |
 
 ## Garden Beds
 
@@ -696,7 +697,7 @@ Craft a wingsuit (5 cloth, 2 duct tape, 2 rope) and carry it in the backpack. Fa
 
 Listed as **Modern Minimap**. A low-poly 3D minimap in the bottom-left corner that turns with the view and shows up when it helps (20 m travelled within 5 s, gliding or driving, a waypoint set, new ground found, a key tap). The pause menu becomes a full-screen map: a list of everything on it down the left (hide, highlight or target per item or per group), team markers with a name, colour and GPS icon, buttons for what the minimap shows, and a MAP button that hands it to a gamepad. A fog of war lifts as players explore; it is saved with the world and shared in multiplayer. Terrain, sea, lakes, every standing tree and what players built are drawn as simple meshes, with the game's own GPS icons on top.
 
-**Repo** [ChoqueCastroLD/sotf-minimap](https://github.com/ChoqueCastroLD/sotf-minimap) · **Version** 1.4.0 · **Multiplayer** every player needs it; explored ground and waypoints are shared. Also works in single player.
+**Repo** [ChoqueCastroLD/sotf-minimap](https://github.com/ChoqueCastroLD/sotf-minimap) · **Version** 1.4.2 · **Multiplayer** every player needs it; explored ground and waypoints are shared. Also works in single player.
 
 **Files**:
 - [`Mod.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Mod.cs): the entry point, `ICustomSaveable` for the fog and waypoint, settings, debug commands (`minimap_reveal`, `minimap_fog_reset`, `minimap_waypoint`, `minimap_stats`, `minimap_tune`).

@@ -82,3 +82,14 @@ A game running in the background (a dev instance without focus) is capped at abo
 
 - Heavy work belongs in loading (`OnGameStart`, `BeforeLoadSave`), not in the first seconds of gameplay, and never in the constructor.
 - Load textures, bundles and sounds once and keep them (`hideFlags = HideAndDontSave` on textures you keep).
+
+## Load time
+
+Loading is the one place where players feel every second, and mods add to it. Measured on a save with 15 mods:
+
+- **Don't scan everything while the world loads.** `Resources.FindObjectsOfTypeAll<Transform>()` returns about 600,000 objects during a load. To find a few named objects, walk `SceneManager.GetSceneAt(i).GetRootGameObjects()` and follow known paths instead.
+- **Time-slice big setup loops.** Inside a coroutine, check a `Stopwatch` every 256 items and `yield return null` once more than 4 ms have passed. The loading screen keeps drawing, and the work fits into frames the engine was idle in anyway.
+- **Skip restores that have nothing to restore.** `yield break` at once when the saved list is empty. Many players never use every feature.
+- **Pure maths can go to a worker thread.** Procedural audio or meshes built from `System.MathF`, `System.Random` and arrays can be made with `Task.Run` at the title screen. Hand only the finished bytes to Unity or FMOD on the main thread. Never touch Il2Cpp objects, including `UnityEngine.Mathf`, from that thread.
+- **Synchronous loads stall everything.** `Resources.Load` and Addressables `WaitForCompletion` flush every pending async load. Prefetching assets at the title screen gave no gain, because the engine's preload thread is the critical path.
+- **The game paces its loading screen.** During a load it runs vsync 2, a 30 fps cap and `Application.backgroundLoadingPriority = BelowNormal`, so Unity integrates the world only a few ms per frame. Lifting those three for the load only, and restoring the values the game last set once the player is in the world, made loads 14 s shorter (61.9 → 47.8 s). See the Optifine mod's `Unlock.cs`. If your mod changes pacing, track what the game writes during the load and restore exactly that.

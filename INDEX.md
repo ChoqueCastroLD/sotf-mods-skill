@@ -117,8 +117,9 @@ To see a technique inside a complete, published mod, use [13#find-a-technique](r
 ## Multiplayer and dedicated servers
 
 - roles, authority check `!BoltNetwork.isClient`, isServer / isClient table → [07#roles-single-player-host-client-dedicated-server](references/07-multiplayer.md#roles-single-player-host-client-dedicated-server)
-- host-authoritative design, late joiners, `EventChannel.Lost` NRE on timer broadcast, first-wins items → [07#design-host-authoritative](references/07-multiplayer.md#design-host-authoritative)
+- host-authoritative design, late joiners, first-wins items → [07#design-host-authoritative](references/07-multiplayer.md#design-host-authoritative)
 - custom packets, `Packets.NetEvent`, `GlobalTargets`, host doesn't get its own `Read` → [07#custom-packets-sonssdknetworkingpackets](references/07-multiplayer.md#custom-packets-sonssdknetworkingpackets)
+- packet size limit 2400 bytes, silent drop, packet loss, no resend, burst loss, chunking state into parts, hello retry, request ids / ack / resend, `PacketLost` / `EventChannel.Lost` NRE "exception thrown while handling lost packet", desync → [07#packet-size-loss-and-bursts](references/07-multiplayer.md#packet-size-loss-and-bursts)
 - custom networked object, `BoltEntity._prefabId`, `EntityManager.RegisterPrefab`, `PrefabDatabase._lookup` by hand → [07#custom-bolt-prefabs](references/07-multiplayer.md#custom-bolt-prefabs)
 - client kicked on join, `Could not find game object for [PrefabId` → [07#clients-receive-entities-while-loading](references/07-multiplayer.md#clients-receive-entities-while-loading)
 - `SetActive(false)` on a Bolt scene entity, bunker devices desync → [07#scene-entities](references/07-multiplayer.md#scene-entities)

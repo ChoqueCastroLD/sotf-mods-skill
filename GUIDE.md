@@ -537,7 +537,7 @@ Players expect co-op. A mod that only works in single player, gives clients a le
 2. **Clients send requests** to the host. The host checks them, applies them and broadcasts the result.
 3. **Every player runs the visuals locally** from the state it receives: models, particles, sounds.
 4. **Send whole state, not changes.** "This bin has 7" survives a lost or repeated message; "+1" doesn't.
-5. **Late joiners ask.** A client sends "hello" in `OnGameStart` and the host answers with the full state. The host also broadcasts whenever something changes. Never broadcast on a timer: a client still loading loses those messages and Bolt throws errors.
+5. **Late joiners ask.** A client sends "hello" in `OnGameStart` and the host answers with the full state. The host also broadcasts whenever something changes. Never broadcast the whole state on a timer. The hello itself can be lost: the client asks again a few times until the state arrives.
 6. **Every player needs the mod.** Say so in the README and the listing.
 
 ### 9.3 Custom messages
@@ -574,7 +574,9 @@ public class Net : Packets.NetEvent
 - **The host doesn't receive its own broadcasts**: apply the change locally yourself. In single player `Send` does nothing, which is why `Request` handles that case directly.
 - `from` is the sender's connection on the host, and `null` when the host itself is the sender.
 
-The complete version with hello, state and request is [`templates/Net.cs`](templates/Net.cs).
+**Each message is one UDP datagram with no resend.** Anything over 2400 bytes in total vanishes silently, a lost message is never sent again, and hundreds of messages in one frame lose some. Keep messages under about 1000 bytes, send growing state in numbered parts spread over frames, and retry what must arrive ([packet size, loss and bursts](references/07-multiplayer.md#packet-size-loss-and-bursts)).
+
+The complete version (hello with retry, state in versioned parts, request, and a fix for Bolt's `PacketLost` errors) is [`templates/Net.cs`](templates/Net.cs).
 
 For effects made of many parts (sprays, throws, debris), send **one** small message with the inputs and a random seed. Every player simulates the same visuals from that seed, and only the owner applies the gameplay result.
 

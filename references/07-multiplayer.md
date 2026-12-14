@@ -1,7 +1,7 @@
 # 07. Multiplayer
 
-Read when: making a feature work in co-op or on a dedicated server, sending custom packets, networking a new object (Bolt prefab ids), a client is kicked on join or sees duplicates, or saving data in multiplayer.
-Sections: [Roles: single player, host, client, dedicated server](#roles-single-player-host-client-dedicated-server), [Design: host-authoritative](#design-host-authoritative), [Custom packets: `SonsSdk.Networking.Packets`](#custom-packets-sonssdknetworkingpackets), [Deterministic visuals](#deterministic-visuals), [Game events](#game-events), [Networked objects (Bolt entities)](#networked-objects-bolt-entities), [Timing differences you will hit](#timing-differences-you-will-hit), [Saves in multiplayer](#saves-in-multiplayer), [Remote players' hands](#remote-players-hands), [Dedicated servers](#dedicated-servers), [Testing multiplayer](#testing-multiplayer)
+Read when: making a feature work in co-op or on a dedicated server, sending custom packets, a packet or the state on join is lost or too big, networking a new object (Bolt prefab ids), a client is kicked on join or sees duplicates, or saving data in multiplayer.
+Sections: [Roles: single player, host, client, dedicated server](#roles-single-player-host-client-dedicated-server), [Design: host-authoritative](#design-host-authoritative), [Custom packets: `SonsSdk.Networking.Packets`](#custom-packets-sonssdknetworkingpackets), [Packet size, loss and bursts](#packet-size-loss-and-bursts), [Deterministic visuals](#deterministic-visuals), [Game events](#game-events), [Networked objects (Bolt entities)](#networked-objects-bolt-entities), [Timing differences you will hit](#timing-differences-you-will-hit), [Saves in multiplayer](#saves-in-multiplayer), [Remote players' hands](#remote-players-hands), [Dedicated servers](#dedicated-servers), [Testing multiplayer](#testing-multiplayer)
 
 Sons of the Forest uses **Photon Bolt** (`bolt.dll`, `bolt.user.dll`, `Bolt.Unity.dll`, `udpkit.dll`).
 
@@ -33,7 +33,7 @@ How to get there:
 2. **Clients send requests** to the host (`GlobalTargets.OnlyServer`). The host validates them, applies them, and broadcasts the result.
 3. **Every player runs the visuals locally** from the state it receives: models, particles, sounds, UI.
 4. **Events are idempotent** (sending the full state of one object, not "+1"), so a lost or repeated message can't corrupt anything.
-5. **Late joiners ask**: a client sends a "hello" in `OnGameStart` and the host answers with the full state. The host also broadcasts when something changes. **Never broadcast on a timer** (for example every second): a client that is still loading loses them and Bolt throws an NRE in `EventChannel.Lost`.
+5. **Late joiners ask**: a client sends a "hello" in `OnGameStart` and the host answers with the full state. The host also broadcasts when something changes. **Never broadcast the whole state on a timer** (for example every second): it costs bandwidth for nothing, and heavy raw traffic makes Bolt throw an NRE in `EventChannel.Lost` (see [Packet size, loss and bursts](#packet-size-loss-and-bursts) for the cause and the fix). The hello is lost sometimes too: retry it a few times until the state arrives.
 6. Every player needs the mod. Say so in the README and the listing, and degrade gracefully (no exceptions) if a peer lacks it.
 
 Item exchanges (a client gives items to a host-owned object): the client removes the items first and sends the request; the host answers with what it could not use and the client adds those back. When the host itself is the one asking (`from == null` in `Read`), refund locally instead of sending.
@@ -76,6 +76,29 @@ A complete example with hello / state / request is in [`templates/Net.cs`](../te
 - Map a connection to a player by comparing `entity.source?.ConnectionId` / `entity.controller?.ConnectionId` of each player's `BoltEntity` (see `PlayerOf` in the template).
 - `Packets.OnChatReceived` (host side, `Func<ChatEvent, bool>`): return true to swallow a chat message, e.g. for chat commands.
 - `TryRelay<T>(packet, from)` reads a `BoltEntity` from the packet and forwards to a component implementing `Packets.IPacketReader`.
+
+## Packet size, loss and bursts
+
+Measured on a dedicated server + client, 2026-12-14 (RedLoader 0.8.6, SonsSdk packets). A SonsSdk packet is **one raw UDP datagram** sent with `conn._udp.Send`, outside Bolt's reliability:
+
+- **Size limit: 2400 bytes in total** (Bolt's `packetSize` 1200 x 2, the receive buffer). Payload + the SDK header (7 bytes, 11 when sent to one connection) up to 2400 arrives whole; anything bigger **vanishes with no error on either side**, in both directions. Keep each packet under about 1000 bytes and split anything whose size grows (lists, per-object state) into numbered parts.
+- **No resend.** A lost packet is gone. One-shot messages (a hello on join, "you got this item", "I took these items from my inventory") must be retried until answered, a bounded number of times.
+- **Bursts lose packets.** 200 packets of 1000 B in one frame, client to host: 26-34% lost in two of three runs. 50 in one frame, or one per frame, always arrived. Send many parts over several frames (`yield return null` between them).
+- **Mods don't share a limit.** Each `Id` is its own hash; there is no shared buffer or queue. Only bandwidth adds up, so a mod that floods can make another mod's packets drop.
+- **`PacketLost(null)` errors.** Bolt reports some raw SDK packets as lost (even ones that arrived) with a null packet and throws a `NullReferenceException` in `Bolt.EventChannel.Lost`, logged as "exception thrown while handling lost packet" with a stack trace, on host and client, under heavy traffic. The SDK patches `PacketDelivered` but not `PacketLost`. Fix (harmless if several mods add it; Bolt's own packets are never null):
+
+```csharp
+[HarmonyPatch(typeof(BoltConnection), "PacketLost")]
+static class SdkPacketLostFix { static bool Prefix(Bolt.Packet packet) => packet != null; }
+```
+
+Patterns ([`templates/Net.cs`](../templates/Net.cs) implements the first two, tested with simulated loss):
+
+1. **State in versioned parts.** The host bumps a version on every change and sends `[kind][version][part][parts][n][data]`, one part per frame. The client ignores old versions, collects the parts and applies when all are in.
+2. **Hello with bounded retry.** The client sends a hello on join and again every ~2 s, at most ~5 times, until a complete version arrived; the same check runs again when a new version starts arriving and a part goes missing. No timer runs forever.
+3. **Requests that cost items get an id and an answer.** The client keeps `(id, items)` pending and resends the same id until the host answers; the host remembers recent ids per player and answers a repeat without applying it twice. Same for host-to-client grants ("add this item"): an id, an ack, a resend, and the client ignores ids it already got.
+4. **Absolute, not relative.** Send "printer 3 is now on page 5", not "next page": a lost or repeated message can't shift anything.
+5. **On-change broadcasts of one object** can be sent twice (now and ~0.3 s later) when a lost one would leave a client wrong until the next change.
 
 ## Deterministic visuals
 

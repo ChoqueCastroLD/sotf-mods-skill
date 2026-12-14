@@ -51,7 +51,7 @@ Everything here was verified in the running game or in the SDK source unless mar
 |---|---|
 | `templates/MyMod.csproj`, `Directory.Build.targets`, `manifest.json` | project with common references, copy-to-game, release zip |
 | `templates/MyMod.cs` | skeleton: idempotent setup, saveable, client load skip, throttled tick, debug command |
-| `templates/Net.cs` | host-authoritative `Packets.NetEvent` (hello / state / request) |
+| `templates/Net.cs` | host-authoritative `Packets.NetEvent`: hello with retry, state in versioned parts, request, `PacketLost` fix |
 | `templates/README.template.md`, `CHANGELOG.template.md`, `gitignore.template` | player-facing docs, `.gitignore` |
 | `scripts/sotf-test.sh`, `winshot.ps1` | launch / wait / errors / shot / stop tagged test instances; window screenshot |
 | `scripts/TypeDump/` | dump types, members, fields and IL from interop or SDK dlls |

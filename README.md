@@ -30,18 +30,20 @@ or, for one project only, into `<project>/.claude/skills/sotf-mods/`. Claude Cod
 
 ### Other agents
 
-Point the agent at `SKILL.md` (for example from your `AGENTS.md` or system prompt: "For Sons of the Forest modding, read `sotf-mods/SKILL.md` and the references it links"). The files are plain Markdown with relative links.
+Point the agent at `SKILL.md` (for example from your `AGENTS.md` or system prompt: "For Sons of the Forest modding, read `sotf-mods/SKILL.md` and the references it links"). The files are plain Markdown with relative links. Agents should grep `INDEX.md` first and open only the section it points to; every reference file starts with `Read when:` and `Sections:` lines.
 
 ## Layout
 
 ```
 GUIDE.md                 the whole process in one document, for human readers
-SKILL.md                 entry point: golden rules, workflow, quality bar, index
+SKILL.md                 entry point: how to find things, golden rules, task -> file routing
+INDEX.md                 one line per symptom / keyword / API -> the exact section (grep it)
 references/
   01-prerequisites.md    game, RedLoader, tools
   02-project-setup.md    project, build, references, manifest, packaging
   03-sdk-api.md          SonsSdk API
-  04-game-api-cookbook.md  verified gameplay recipes
+  04-game-api-cookbook.md  index of the cookbook
+  cookbook/              verified gameplay recipes, one file per topic
   05-il2cpp-gotchas.md   interop, Harmony, traps, native crashes
   06-reverse-engineering.md  finding game APIs
   07-multiplayer.md      Bolt, packets, prefabs, saves, dedicated servers
@@ -50,7 +52,8 @@ references/
   10-quality-and-design.md
   11-publishing.md       sotf-mods.com
   12-maintenance.md
-  13-example-mods.md     technique dictionary of eleven open-source mods
+  13-example-mods.md     technique finder for thirteen open-source mods
+  examples/              one page per example mod: files, techniques, lessons
 templates/               a minimal mod project (csproj, targets, manifest, mod, network event, README/CHANGELOG)
 scripts/
   sotf-test.sh           launch/watch/stop tagged test instances (Git Bash)

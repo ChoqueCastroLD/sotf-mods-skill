@@ -1,9 +1,12 @@
 # 12. Maintenance
 
+Read when: the game or RedLoader updated, choosing a version number or changing ids after release, handling a player's bug report, checking a repo before pushing, fixing CRLF/LF diff noise, or retiring a mod.
+Sections: [The platform is frozen (for now)](#the-platform-is-frozen-for-now), [Versioning](#versioning), [Bug reports](#bug-reports), [Keeping the public repo clean](#keeping-the-public-repo-clean), [Line endings](#line-endings), [Retiring a mod](#retiring-a-mod)
+
 ## The platform is frozen (for now)
 
-- The game's last content patch was 15 Jan 2025; RedLoader 0.8.6 (Feb 2025) is the last release and the project has been inactive since Mar 2025. Mods built today against 0.8.6 keep working as long as that holds.
-- Watch for changes anyway: a Steam update of the game, a new RedLoader release, or Windows updates that break loading (RedLoader issue #48).
+- Neither the game nor RedLoader has changed since early 2025 (dates: [01](01-prerequisites.md#the-game), [01](01-prerequisites.md#redloader)). Mods built today against 0.8.6 keep working as long as that holds.
+- Watch for changes anyway: a Steam update of the game, a new RedLoader release, or Windows updates that break loading (RedLoader issue #48, [01](01-prerequisites.md#known-loader-issues-github-issues)).
 
 ### If the game updates
 
@@ -23,8 +26,8 @@
 
 - SemVer in `manifest.json` (`version`): patch for fixes, minor for features, major when saves or settings change incompatibly.
 - Keep the version in one place (the manifest) and use it in the zip name or changelog file if you like.
-- Save data carries its own version field; migrate old data on load instead of discarding it.
-- Never change an item id, recipe id, prefab id, save name or config key after release. Saves and other players' configs depend on them. Add new ones instead.
+- Save data carries its own version field; migrate old data on load instead of discarding it ([03](03-sdk-api.md#saving-mod-data-icustomsaveable)).
+- Never change an item id, recipe id, prefab id, save name, config key, manifest `id` or internal `_name` after release (keep internal names in English). Saves and other players' configs depend on them. Add new ones instead.
 
 ## Bug reports
 
@@ -41,7 +44,7 @@ Then:
 - Reproduce in a test save ([09](09-testing.md)), fix, and add the case to your test checklist.
 - "Crashes after a while" without a managed exception: suspect native GC issues ([05](05-il2cpp-gotchas.md#native-crashes)).
 - "Client connects and disconnects": unregistered Bolt prefab ids ([07](07-multiplayer.md#clients-receive-entities-while-loading)).
-- "Stutters every second": a periodic scan ([08](08-performance.md)).
+- "Stutters every second": a periodic scan ([08](08-performance.md#performance-rules)).
 - "No prompts/HUD at all": the player's GUI option is off (`Gui.Gui` in `SonsGameSettings.cfg`), not your mod.
 - Conflicts with another mod: two mods patching the same method, or overlapping ids. Coordinate with the other author; filter your patches tightly.
 
@@ -49,7 +52,7 @@ Users' logs and screenshots can contain their Steam name and paths. Don't paste 
 
 ## Keeping the public repo clean
 
-Check before every push, not just the first:
+Check before every push, not just the first: every file and the history (`git log -p`).
 
 ```
 git grep -nIiE "users[\\/]|api[_-]?key\s*=|bearer [a-z0-9]|[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]{2,}" -- .
@@ -58,9 +61,9 @@ strings ReleaseBuild/*.zip
 
 - No local paths in docs, scripts or project files: use `<GameDir>` / `$GAME` and keep `GameDir` in `*.csproj.user` (git-ignored).
 - No API keys or tokens anywhere, including old commits. If one was committed, revoke it first, then rewrite history.
-- No personal names, emails, Steam names, save files or logs.
+- No personal names, emails, Steam names, save files, logs, or screenshots that show names. Use a noreply commit identity if the user wants their email private.
 - No probe code or dev-only mods in the published tree.
-- Release dlls without pdb paths (`DebugType none`).
+- Release dlls without pdb paths ([02](02-project-setup.md#release-packaging)). `.gitignore`: [02](02-project-setup.md#repository-hygiene).
 
 ## Line endings
 

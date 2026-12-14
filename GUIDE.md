@@ -391,7 +391,7 @@ ItemTools.RegisterItem(item);
 - Register it in `OnSdkInitialized` **and** in `OnBeforeLoadSave`, guarded with `ItemTools.IsItemRegistered(MyId)`. If you register it only in `OnGameStart`, the item vanishes from the inventory when a save is loaded from a cold start.
 - Choose ids far from the vanilla ones (all below 1000) and from other mods' ids. Never change them after release.
 - `ItemTools.CreateAndRegisterItem(id, name, maxAmount, icon, description)` is the quick way: it clones a feather and takes your own icon.
-- To be *seen*, an item also needs models: on the inventory mat, in the hand (local and remote players) and as a pickup in the world. Each one is a recipe in the cookbook's [items section](references/04-game-api-cookbook.md#items).
+- To be *seen*, an item also needs models: on the inventory mat, in the hand (local and remote players) and as a pickup in the world. Each one is a recipe in the cookbook's [items section](references/cookbook/player-inventory-items.md#items).
 
 ### 8.3 A crafting recipe
 
@@ -404,7 +404,7 @@ new ItemTools.RecipeBuilder()
     .BuildAndAdd();
 ```
 
-Build it once, and skip it when the recipe database already has a recipe for your result: recipes survive going back to the title screen. The result also needs a model on the crafting mat ([crafting](references/04-game-api-cookbook.md#crafting)).
+Build it once, and skip it when the recipe database already has a recipe for your result: recipes survive going back to the title screen. The result also needs a model on the crafting mat ([crafting](references/cookbook/crafting-structures.md#crafting)).
 
 ### 8.4 Buildable structures (blueprints)
 
@@ -415,7 +415,7 @@ Two things are mandatory:
 - the **SDK crash pin**: SonsSdk 0.8.6 has a bug where an internal list gets freed and the game crashes when a structure is placed. The fix is one line that keeps that list in a static field;
 - registration **before structures load** from a save, or in multiplayer before the server sends them.
 
-Both are in [custom blueprint structures](references/04-game-api-cookbook.md#custom-blueprint-structures). Bring the Printer and Garden Beds (its compost bins) are complete examples.
+Both are in [custom blueprint structures](references/cookbook/crafting-structures.md#custom-blueprint-structures). Bring the Printer and Garden Beds (its compost bins) are complete examples.
 
 ### 8.5 Sounds
 
@@ -426,11 +426,11 @@ if (FMOD_StudioSystem.TryGetInstance(out var fmod, false))
     fmod.PlayOneShot("event:/physics/water/water_impact_small", position, null);
 ```
 
-Looping sounds, pitch, finding event names and your own sound files (`SoundTools`) are in [sound](references/04-game-api-cookbook.md#sound).
+Looping sounds, pitch, finding event names and your own sound files (`SoundTools`) are in [sound](references/cookbook/sound-vfx.md#sound).
 
 ### 8.6 Particles and effects
 
-`ImpactEffectManager.SpawnSurfaceImpactObject` spawns the game's own dirt, water, sparks and wood impacts. You can also build a `ParticleSystem` in code with a vanilla material ([particles](references/04-game-api-cookbook.md#particles-and-impacts)).
+`ImpactEffectManager.SpawnSurfaceImpactObject` spawns the game's own dirt, water, sparks and wood impacts. You can also build a `ParticleSystem` in code with a vanilla material ([particles](references/cookbook/sound-vfx.md#particles-and-impacts)).
 
 ### 8.7 Input
 
@@ -441,11 +441,11 @@ var map = Sons.Input.InputSystem.InputMapping.@default;
 if (LocalPlayer.IsInWorld && map.Take.WasPerformedThisFrame()) Use();
 ```
 
-`PrimaryAction` is the left mouse button, `SecondaryAction` the right one, `Take` is pressing E, `Open` is holding E, `Reload` is R ([input](references/04-game-api-cookbook.md#input)).
+`PrimaryAction` is the left mouse button, `SecondaryAction` the right one, `Take` is pressing E, `Open` is holding E, `Reload` is R ([input](references/cookbook/world-input.md#input)).
 
 ### 8.8 Interaction prompts
 
-`SonsUiTools.CreateLinkUi(parent, "screen.take", distance, true)` shows the game's own key icon on an object, the same one players see on vanilla pickups and doors. Pass `true` as the last argument, or nothing shows. Ids and custom icons: [LinkUi](references/04-game-api-cookbook.md#native-interaction-icons-linkui).
+`SonsUiTools.CreateLinkUi(parent, "screen.take", distance, true)` shows the game's own key icon on an object, the same one players see on vanilla pickups and doors. Pass `true` as the last argument, or nothing shows. Ids and custom icons: [LinkUi](references/cookbook/ui-localization.md#native-interaction-icons-linkui).
 
 ### 8.9 Settings
 
@@ -483,7 +483,7 @@ public void Load(Data data)
 }
 ```
 
-- The data is stored as JSON inside the save. Use plain types (numbers, strings, lists, small classes), never Unity objects.
+- The data is stored as JSON inside the save. Use plain types (numbers, strings, lists, small classes). `Vector3`, `Quaternion` and `Color` are fine too, but never Unity objects such as GameObjects ([details](references/03-sdk-api.md#saving-mod-data-icustomsaveable)).
 - Keep a `Version` field so you can migrate old saves later.
 - `IncludeInPlayerSave => false` is world data, saved by the host. `true` is per-player data, such as what the player carries.
 - Registering twice throws, so do it in your idempotent `Setup()`.
@@ -499,11 +499,11 @@ LocalizationTools.ItemsTable.AddEntry($"I_{MyId}_PLURAL", "My Clubs");
 LocalizationTools.ItemsTable.AddEntry($"I_{MyId}_DESC", "A club with a story.");
 ```
 
-The current language is `LocalizationSettings.SelectedLocale?.Identifier.Code`. Blueprint book page titles and structure names resolve in the **Items** table too. Without a plural entry the game just adds an "s" ([localization](references/04-game-api-cookbook.md#localization)).
+The current language is `LocalizationSettings.SelectedLocale?.Identifier.Code`. Blueprint book page titles and structure names resolve in the **Items** table too. Without a plural entry the game just adds an "s" ([localization](references/cookbook/ui-localization.md#localization)).
 
 ### 8.12 Custom UI
 
-SonsSdk includes **SUI**, a UI toolkit for panels and settings, and you can also build Unity UI (canvas, TextMeshPro) yourself. Read the cookbook's [UI section](references/04-game-api-cookbook.md#ui) before your first panel: `RegisterNewPanel(id, true)` has an input-lock bug that leaves every key locked after the panel closes, and the fix is described there. Quick Inventory is a full example of a 2D UI.
+SonsSdk includes **SUI**, a UI toolkit for panels and settings, and you can also build Unity UI (canvas, TextMeshPro) yourself. Read the cookbook's [UI section](references/cookbook/ui-localization.md#ui) before your first panel: `RegisterNewPanel(id, true)` has an input-lock bug that leaves every key locked after the panel closes, and the fix is described there (the bug may depend on the loader version). Quick Inventory is a full example of a 2D UI.
 
 ### 8.13 NPCs: armour, weapons and sleep
 
@@ -512,7 +512,7 @@ SonsSdk includes **SUI**, a UI toolkit for panels and settings, and you can also
 - The give-item bag only shows items that have a slot in it (for melee weapons, just the crafted axe and club). Offer a second way for other items, such as the one in the player's hand.
 - To let the player sleep next to friendly NPCs, hide them from `SleepingManager.InCombat` and from the near-enemy check.
 
-Details: [04](references/04-game-api-cookbook.md#npc-armour-and-held-weapons).
+Details: [04](references/cookbook/npcs.md#npc-armour-and-held-weapons).
 
 ---
 
@@ -592,7 +592,7 @@ A client keeps its own save and loads **every** registered saveable on join, eve
 
 ### 9.6 Other players' hands
 
-Other players see your custom held item only if their copy of your avatar knows its prop. Add it in a prefix on `CoopPlayerRemoteSetup.AddHeldItem` ([held item](references/04-game-api-cookbook.md#held-item)).
+Other players see your custom held item only if their copy of your avatar knows its prop. Add it in a prefix on `CoopPlayerRemoteSetup.AddHeldItem` ([held item](references/cookbook/player-inventory-items.md#held-item)).
 
 ### 9.7 Dedicated servers
 
@@ -813,7 +813,7 @@ More: [12-maintenance](references/12-maintenance.md).
 | `NotSupportedException: Method unstripping failed` | That Unity method was stripped from the game | Use an alternative. |
 | Comparing two objects with `==` fails, `Contains` misses | Il2Cpp wrappers | Compare `GetInstanceID()` or `.Pointer`. |
 | The game crashes minutes after placing your structure, or when opening the inventory | One of the two SonsSdk 0.8.6 garbage-collector bugs | Apply the fixes in [05-il2cpp-gotchas](references/05-il2cpp-gotchas.md#injected-classes-classinjector). |
-| Every key stays locked after your panel closes | SUI input-lock bug | See the cookbook's [UI section](references/04-game-api-cookbook.md#ui). |
+| Every key stays locked after your panel closes | SUI input-lock bug | See the cookbook's [UI section](references/cookbook/ui-localization.md#ui). |
 | A client joins and is disconnected right away | One of your Bolt prefab ids isn't registered while the client loads | Register from a `PrefabDatabase.Find` prefix ([9.4](#94-networked-objects)). |
 | A client sees duplicates of your objects after joining | World data loaded from the client's own save | Return early in `Load` when `BoltNetwork.isClient`. |
 | Clients can see the feature but not use it | The action only runs locally on the host | Send a request to the host ([9.3](#93-custom-messages)). |
@@ -847,7 +847,7 @@ Community resources:
 - [RedLoader docs](https://tonimacaroni.github.io/RedLoader/)
 - [Community tutorials](https://imaxel0.github.io/sotf-mods-tutorials/) (SUI, AssetBundles and Harmony chapters). Note: `LocalPlayer` is in `TheForest.Utils`, debug commands must be `static`, and the manual steps to add `Sons.dll` aren't needed with the template.
 
-If you work with an AI coding agent, give it [`SKILL.md`](SKILL.md): it is the same knowledge, written for agents.
+If you work with an AI coding agent, give it [`SKILL.md`](SKILL.md): it is the same knowledge, written for agents, with a grep-friendly [`INDEX.md`](INDEX.md).
 
 ---
 

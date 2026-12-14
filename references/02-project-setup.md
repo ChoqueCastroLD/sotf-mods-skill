@@ -1,5 +1,8 @@
 # 02. Project setup, build and packaging
 
+Read when: creating a mod project, building it, a game type "does not exist" (missing assembly reference), writing `manifest.json`, or making the release zip.
+Sections: [Option A: the official template](#option-a-the-official-template), [Option B: the files in this skill](#option-b-the-files-in-this-skill), [References](#references), [manifest.json](#manifestjson), [Release packaging](#release-packaging), [Asset bundles with game components](#asset-bundles-with-game-components), [Repository hygiene](#repository-hygiene)
+
 ## Option A: the official template
 
 ```
@@ -38,7 +41,7 @@ dotnet build -p:DisableCopyToGame=True                      build only (the game
 dotnet build -c Release -p:SolutionDir="<project folder>\"  release without a .sln
 ```
 
-**Mods are not hot-reloaded.** A new build in `Mods/` takes effect on the next start, so close your own test instance (never a game the user started, see [09-testing](09-testing.md)), build, start again. For quick experiments without restarting use the live bridge ([09-testing](09-testing.md)).
+Mods are not hot-reloaded: a new build takes effect on the next start. How to restart safely and how to experiment without restarting: [09](09-testing.md#the-test-loop).
 
 ## References
 
@@ -78,9 +81,9 @@ Where common types live (verified):
 | `Endnight.Rendering.AssetReferenceRenderable` | `Endnight.dll` |
 | `Bolt.PrefabDatabase` | `bolt.dll` |
 
-When a type is missing, search for it with TypeDump (`-f <name>`) across `_RedLoader/Game/*.dll` (see [06-reverse-engineering](06-reverse-engineering.md)). Don't `grep -r` the whole game folder: it is huge and slow.
+When a type is missing, search for it with TypeDump (`-f <name>`) across `_RedLoader/Game/*.dll` ([06](06-reverse-engineering.md#typedump-in-this-skill)). Don't `grep -r` the whole game folder: it is huge and slow.
 
-To read the public API of another mod (e.g. for compatibility), reference `$(GameDir)\Mods\Other.dll` with `Private=false` and declare it in `dependencies` only if your mod cannot run without it.
+**Other mods' dlls.** To read the public API of another mod (for compatibility, or from a test mod), reference `$(GameDir)\Mods\Other.dll` with `Private=false` and declare it in `dependencies` only if your mod cannot run without it. Respect the other mod's license.
 
 ## manifest.json
 
@@ -88,12 +91,12 @@ Read from `Mods/<AssemblyName>/manifest.json`, so the folder name must match the
 
 | Field | Notes |
 |---|---|
-| `id` | required in practice. Unique, no spaces. Shown in the MODS menu when `name` is empty |
+| `id` | required in practice. Unique, no spaces. Shown in the MODS menu when `name` is empty. Never change it after release |
 | `name`, `author` | shown in the MODS menu of the title screen (with `version`) |
-| `description`, `url` | metadata |
-| `version` | required in practice. SemVer |
+| `description`, `url` | metadata (`url` can point to the source repo) |
+| `version` | required in practice. SemVer ([12](12-maintenance.md#versioning)) |
 | `type` | `Mod` or `Library`. A `Library` placed in `Mods/` logs an error: libraries go to `Libs/` |
-| `platform` | default `Client`. `Client` is not loaded on a dedicated server, `Server` is not loaded on a client, any other value (use `Universal`) loads on both |
+| `platform` | default `Client`. `Client` is not loaded on a dedicated server, `Server` is not loaded on a client, any other value (use `Universal`) loads on both ([07](07-multiplayer.md#dedicated-servers)) |
 | `loaderVersion` | **validated**: the mod is refused if it is higher than the installed loader. Use `0.8.6` |
 | `gameVersion` | not validated |
 | `dependencies` | array of mod ids that must be present |
@@ -113,10 +116,20 @@ MyMod.zip
   Mods/MyMod/...            (optional data files: asset bundles, sounds)
 ```
 
-- No pdb, no interop dlls, no `0Harmony.dll`, no `UnityExplorer`.
-- **Set `<DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>`.** A normal Release build embeds the full pdb path (which contains the Windows user name) into the dll. Check with `strings MyMod.dll | grep -i users` before publishing.
+- No pdb, no interop dlls, no `0Harmony.dll`, no `UnityExplorer`, no dev or test mods, no test files. Keep it small: dll + manifest + required data files.
+- **Set `<DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>`.** A normal Release build embeds the full pdb path (which contains the Windows user name) into the dll. Check with `strings MyMod.dll | grep -i users` (or `strings ReleaseBuild/*.zip`) before publishing: it must find nothing.
 - Embedded resources (PNG atlases, sound files) are fine: `<EmbeddedResource Include="Assets\icons.png" />`, read with `AssetLoaders.LoadTextureFromAssembly(asm, "MyMod.Assets.icons.png")` or `Assembly.GetManifestResourceStream`.
+
+## Asset bundles with game components
+
+How the SDK author ships complex structures, storage and UI prefabs *(from Toni Macaroni's bundles, inspected; the Unity-side tooling is inferred, not tested by us)*:
+
+- Build the bundle in **Unity 2022.2.16f1** (the game's version) in a project that holds stand-in scripts for the game's classes, with the **same assembly names** (`Sons`, `Endnight`, `bolt`, `Sons.Construction`, `Sons.Gui`, `Sons.Item`...), namespaces, class names and serialized field names. Project rippers produce such stubs; his projects also hold game prefabs exported from the game and edited.
+- On load, Unity binds those scripts to the live Il2Cpp classes. A `StructureRecipe` ScriptableObject comes out of `bundle.LoadAsset("x").Cast<StructureRecipe>()` fully filled (id, ingredients, place mode, node and built prefabs, Bolt prefab id, book image, sound), and its prefabs already carry `StructureCraftingNode`, `StructureCraftingNodeIngredient`, `ScrewStructure`, `ScrewStructureDestruction`, a `BoltEntity` with `_prefabId`, `ItemStorageController` hook points, `LinkUiElement`s or TextMeshPro text. Fields you would otherwise set by hand (and get wrong) are authored visually.
+- Materials should use the game's shaders; a model that renders black needs a game shader ([03](03-sdk-api.md#assetloaders)).
+- Embed the bundle in the dll and load it with `AssetLoaders.LoadBundleFromAssembly` ([03](03-sdk-api.md#assetloaders)).
+- His mods register those recipes and prefabs only in `OnGameActivated`. Keep our rules: register before structures deserialize and before a client receives entities ([crafting-structures](cookbook/crafting-structures.md#custom-blueprint-structures), [07](07-multiplayer.md#clients-receive-entities-while-loading)).
 
 ## Repository hygiene
 
-`.gitignore`: `bin/ obj/ ReleaseBuild/ *.zip *.user *.pdb .vs/ .idea/ .run/`. Never commit `*.csproj.user` (it holds the local game path), API keys, logs, saves, or screenshots that show a Steam name. Keep test probes and dev-only mods out of the published zip.
+`.gitignore` (template: [`templates/gitignore.template`](../templates/gitignore.template)): `bin/ obj/ ReleaseBuild/ *.zip *.user *.pdb .vs/ .idea/ .run/`. Never commit `*.csproj.user` (it holds the local game path), interop dlls, API keys, logs, saves, or screenshots that show a Steam name. Keep test probes and dev-only mods out of the published zip. The check to run before every push: [12](12-maintenance.md#keeping-the-public-repo-clean).

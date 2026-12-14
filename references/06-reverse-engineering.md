@@ -1,5 +1,8 @@
 # 06. Finding your way around the game code
 
+Read when: you need a game type, method, field, id or event and don't know its name or dll, want to know whether a patch target is ever called, or need to inspect the live scene or another mod's code.
+Sections: [1. Static: signatures](#1-static-signatures), [2. Dynamic: the running game](#2-dynamic-the-running-game), [3. Data you can enumerate](#3-data-you-can-enumerate), [4. Other mods](#4-other-mods), [5. Write it down](#5-write-it-down)
+
 The interop dlls in `<GameDir>/_RedLoader/Game` hold **signatures only**. Method bodies are stubs that call into native code (`il2cpp_runtime_invoke`); the real logic lives in `GameAssembly.dll`. So you learn the game from names, fields, attributes and runtime observation, not from decompiled logic.
 
 Rule: **never cite or call an API you have not seen in a dump or in the running game.** Names that "sound right" are often wrong (`LocalPlayer` lives in `TheForest.Utils`, not `Sons`; the cooking pot's module type is `Sons.Inventory.VolumeContainerItemInstanceModule`).
@@ -39,18 +42,9 @@ Il2CppInterop adds two attributes to every method:
 public unsafe void CheckStructureImpact(Collider other)
 ```
 
-`CallerCount` is the number of direct native call sites found. **`CallerCount(0)` is a warning sign**: the method may be inlined everywhere (a Harmony patch will never fire), or only called virtually, by a delegate/UnityEvent, or by Unity messages. `weaponInfo.CheckStructureImpact` has `CallerCount(0)` and indeed patching it does nothing. Check it before you build a feature on a patch, then confirm with a log line in the running game.
+`CallerCount` is the number of direct native call sites found. **`CallerCount(0)` is a warning sign**: the method may be inlined everywhere (a Harmony patch will never fire), or only called virtually, by a delegate/UnityEvent, or by Unity messages. `weaponInfo.CheckStructureImpact` has `CallerCount(0)` and indeed patching it does nothing ([05](05-il2cpp-gotchas.md#harmony)). Check it before you build a feature on a patch, then confirm with a log line in the running game.
 
-### Naming conventions in the interop
-
-| You see | Meaning |
-|---|---|
-| `_field` property | a private field of the game class, readable and writable |
-| `Name_k__BackingField` / `_Name_k__BackingField` | auto-property backing field |
-| `NativeMethodInfoPtr_X_Private_...` | interop plumbing, ignore |
-| `Sons_Save_ISaveGameSerializer_<...>_OnDeserialize` | explicit interface implementation; patch it by this string name |
-| `<Method>d__12` nested types | compiled coroutines/iterators |
-| `Il2CppSystem.*` types | the game's copy of the BCL (different from `System.*`) |
+What the generated names in a dump mean (`_field`, `_k__BackingField`, `d__12`, `Il2CppSystem.*`): table in [05](05-il2cpp-gotchas.md#how-the-wrappers-behave).
 
 ### Native method bodies (not tried in this skill)
 
@@ -65,13 +59,13 @@ You get control flow and which fields a method reads, not the original C#. Work 
 
 ### UnityExplorer
 
-UnityExplorer_Sons 4.9.4 (see [01](01-prerequisites.md#tools)): F7 toggles it. Scene explorer (including `DontDestroyOnLoad`), inspector with live field editing, C# console, method hooks, freecam. Use it to:
+UnityExplorer_Sons 4.9.4 (install and files: [01](01-prerequisites.md#tools)). Scene explorer (including `DontDestroyOnLoad`), inspector with live field editing, C# console, method hooks, freecam. Use it to:
 
 - find the object hierarchy of a prefab or structure (which child has the collider, the renderer, the `BoltEntity`),
 - read field values to learn what they mean (`_startDisabled`, `_activeRadius`, layers),
 - try a call before writing code.
 
-Remove it from `Mods/` when you are done and never depend on it.
+Remove it from `Mods/` when you are done.
 
 ### Probes and the live bridge
 
@@ -82,17 +76,16 @@ When you need to know *when* something runs or *what* a value is during an actio
 - What does the game pass to it (log arguments)?
 - What is the object's hierarchy after the async model load?
 
-### Built-in console and SDK commands
-
-F1 opens the console (needs cheats in multiplayer). Useful SDK commands: `dump items|characters|prefabs` (writes `<arg>.txt` into the working directory, normally `<GameDir>`), `dumpboltserializers`, `getsaveid`, `xfreecam`, `togglegrass`, `noforest`, `clearpickups`, `gotopickup`, `placestructure`, `finishblueprints`, `cancelblueprints`, `playcutscene`, `aighostplayer`, `saveconsolepos`, `virginiasentiment`, `virginiavisit`. Vanilla commands are methods on `TheForest.DebugConsole` with a leading underscore (`_godmode`, `_setTimeOfDay`, `_gotoCoords`, `_freecamera`); call them from code with `DebugConsole.Instance._x("args")`.
+The F1 console's SDK and vanilla commands (`dump`, `xfreecam`, `_gotoCoords`...) are listed in [03](03-sdk-api.md#logging-and-commands).
 
 ## 3. Data you can enumerate
 
 | What | How |
 |---|---|
-| Items | `ItemDatabaseManager.Items` / `ItemById(id)`; `SonsSdk.ItemTools.Identifiers` has named constants |
+| Items | `ItemDatabaseManager.Items` / `ItemById(id)`; `SonsSdk.ItemTools.Identifiers` has named constants; console `dump items` |
+| Characters, prefabs | console `dump characters`, `dump prefabs` ([03](03-sdk-api.md#logging-and-commands)) |
 | Recipes | `CraftingSystem._recipeDatabase._recipes` (craft), `StructureCraftingSystem` recipes (blueprints), `CustomBlueprintManager.GetProcessedRecipes()` |
-| FMOD events | `FMOD_StudioSystem.DumpAllEvents()` or `System.getBankList` → `getEventList` → `getPath` ([04](04-game-api-cookbook.md#sound)) |
+| FMOD events | `FMOD_StudioSystem.DumpAllEvents()` or `System.getBankList` → `getEventList` → `getPath` ([04](cookbook/sound-vfx.md#sound)) |
 | Addressables | `AssetLoaders.PrintAllAddressables()` |
 | Localization keys | `LocalizationTools.*Table` (string tables: Items, Menus, Hints...) |
 | Interaction icon ids | `UiManager._instance._elements` |
@@ -101,11 +94,11 @@ F1 opens the console (needs cheats in multiplayer). Useful SDK commands: `dump i
 | Audio sample names | FMOD banks in `StreamingAssets/*.bank` (FSB5 inside; a tool like vgmstream can list them) |
 | Your mod's save data | `ModSaveData.json` inside the save slot's `SaveData.zip` |
 
-Don't run `Resources.FindObjectsOfTypeAll<Object>()`: it creates wrappers for ~2.3 million objects and can exhaust memory. Ask for a specific type.
+Don't enumerate every object with `Resources.FindObjectsOfTypeAll<Object>()`: ask for a specific type ([08](08-performance.md#measured-costs-redloader-086-a-normal-save)).
 
 ## 4. Other mods
 
-- Read other mods' public API by referencing their dll from `Mods/` (`Private=false`) or by decompiling them with ilspycmd. Respect their licenses.
+- Read other mods' public API by referencing their dll ([02](02-project-setup.md#references)) or by decompiling them with ilspycmd. Respect their licenses.
 - **Reviewing a mod before you install or host it.** Extract each zip into its own new folder (a mod is normally just `Mods/<Name>.dll` + `Mods/<Name>/manifest.json`; anything else needs a reason), decompile with `ilspycmd -p -o out <dll>` and search the source for: `Process`, `WebClient`/`HttpClient`/`UnityWebRequest`/`Socket` and URLs, `File.`/`Directory.`, `Registry`, `Environment.`, `Assembly.Load`, `FromBase64String`, `DllImport`/`Marshal`, `AppDomain`, `Reflection.Emit`, `PlayerPrefs`, `Application.OpenURL`. A gameplay mod needs none of these (reflection on game types is fine). Then list the Harmony targets and compare them with the description, and check the per-frame code for scene scans.
 - To find a type of another mod at runtime use `AppDomain.CurrentDomain.GetAssemblies()` ([05](05-il2cpp-gotchas.md#finding-types-at-runtime)).
 

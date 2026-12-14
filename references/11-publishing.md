@@ -1,5 +1,8 @@
 # 11. Publishing on sotf-mods.com
 
+Read when: uploading a new version or creating a new listing on sotf-mods.com, editing a listing's text, tags or images through the API, hitting an API error (401, 415, 422, 429, `tags_unknown`, `slug_taken`), or writing the changelog.
+Sections: [API key](#api-key), [Before any upload](#before-any-upload), [New listing vs update](#new-listing-vs-update), [Editing a listing through the API](#editing-a-listing-through-the-api), [Rate limits](#rate-limits), [Changelog](#changelog), [Source repository (optional, recommended)](#source-repository-optional-recommended)
+
 [sotf-mods.com](https://sotf-mods.com/) is the community hub for RedLoader mods. Players download mods from there. A mod has a **listing** (name, description, images, tags) and **versions** (zip + changelog).
 
 ## API key
@@ -10,20 +13,7 @@
 
 ## Before any upload
 
-- [ ] Release build with `DebugType none` ([02](02-project-setup.md#release-packaging)); `strings MyMod.dll | grep -i users` finds nothing.
-- [ ] `manifest.json`: new `version` (SemVer), `loaderVersion` `0.8.6`, correct `platform`, `id` unchanged.
-- [ ] Zip layout:
-
-```
-MyMod.zip
-  Mods/MyMod.dll
-  Mods/MyMod/manifest.json
-  Mods/MyMod/<data files, if any>
-```
-
-- [ ] No pdb, no interop or Harmony dlls, no dev mods, no test files in the zip.
-- [ ] Tested as in [09](09-testing.md#release-checklist), including multiplayer if you claim it.
-- [ ] README and changelog written for players.
+Run the [release checklist](09-testing.md#release-checklist): it covers the Release build (`DebugType none`), the manifest, the zip layout ([02](02-project-setup.md#release-packaging)), testing (multiplayer too if you claim it) and the README and changelog.
 
 ## New listing vs update
 
@@ -90,7 +80,6 @@ No class names, no internal refactors, no "updated code". Template: [`templates/
 
 ## Source repository (optional, recommended)
 
-- Public GitHub repo with the source, README, LICENSE and CHANGELOG. Link it in the manifest `url` or the listing.
-- Before the first push: check `git log -p` and every file for API keys, local paths (anything under your Windows user folder), Steam names, emails, saves, logs and screenshots with names. Use a noreply commit identity if the user wants their email private.
-- `.gitignore` from [`templates/gitignore.template`](../templates/gitignore.template). Never commit `*.csproj.user`, `ReleaseBuild/`, pdbs or interop dlls.
+- Public GitHub repo with the source, README, LICENSE and CHANGELOG. Link it in the manifest `url` or the listing (`sourceUrl`).
+- `.gitignore`: [02](02-project-setup.md#repository-hygiene). What to check before the first and every later push: [12](12-maintenance.md#keeping-the-public-repo-clean).
 - GitHub releases are optional; the zip on sotf-mods.com is what players install.

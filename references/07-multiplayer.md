@@ -1,8 +1,11 @@
 # 07. Multiplayer
 
-Sons of the Forest uses **Photon Bolt** (`bolt.dll`, `bolt.user.dll`, `Bolt.Unity.dll`, `udpkit.dll`). A mod that only works in single player is half a mod: players expect co-op, and a client that lacks a feature, or gets kicked because of your mod, is a bug report.
+Read when: making a feature work in co-op or on a dedicated server, sending custom packets, networking a new object (Bolt prefab ids), a client is kicked on join or sees duplicates, or saving data in multiplayer.
+Sections: [Roles: single player, host, client, dedicated server](#roles-single-player-host-client-dedicated-server), [Design: host-authoritative](#design-host-authoritative), [Custom packets: `SonsSdk.Networking.Packets`](#custom-packets-sonssdknetworkingpackets), [Deterministic visuals](#deterministic-visuals), [Game events](#game-events), [Networked objects (Bolt entities)](#networked-objects-bolt-entities), [Timing differences you will hit](#timing-differences-you-will-hit), [Saves in multiplayer](#saves-in-multiplayer), [Remote players' hands](#remote-players-hands), [Dedicated servers](#dedicated-servers), [Testing multiplayer](#testing-multiplayer)
 
-## Roles
+Sons of the Forest uses **Photon Bolt** (`bolt.dll`, `bolt.user.dll`, `Bolt.Unity.dll`, `udpkit.dll`).
+
+## Roles: single player, host, client, dedicated server
 
 | State | `BoltNetwork.isRunning` | `isServer` | `isClient` |
 |---|---|---|---|
@@ -14,9 +17,17 @@ Sons of the Forest uses **Photon Bolt** (`bolt.dll`, `bolt.user.dll`, `Bolt.Unit
 - "Authority" checks should be `!BoltNetwork.isClient` (true for SP, host and dedicated server), not `isServer`.
 - Players: `PlayerTracker.Instance.AllPlayers` (each has a `BoltEntity`). A dedicated server has no local player: guard every `LocalPlayer` access.
 - In single player objects with a `BoltEntity` behave like normal objects and `Object.Instantiate` gives a working clone.
-- Console commands only work in multiplayer with cheats on.
+- The F1 console only works in multiplayer with cheats on ([03](03-sdk-api.md#logging-and-commands)).
 
 ## Design: host-authoritative
+
+A mod that only works in single player is half a mod: players expect co-op, and a client that lacks a feature, or gets kicked because of your mod, is a bug report. Parity rules:
+
+- Clients get the full feature, not a view-only version: they can build it, use it, see its state and hear it.
+- What one player sees, every player sees (held items in remote hands, world props, effects).
+- Never let your mod kick players or desync the session; test joining a save that already has your objects.
+
+How to get there:
 
 1. **The host owns the state** (positions, contents, timers, saved data). Clients never write world state directly.
 2. **Clients send requests** to the host (`GlobalTargets.OnlyServer`). The host validates them, applies them, and broadcasts the result.
@@ -27,9 +38,9 @@ Sons of the Forest uses **Photon Bolt** (`bolt.dll`, `bolt.user.dll`, `Bolt.Unit
 
 Item exchanges (a client gives items to a host-owned object): the client removes the items first and sends the request; the host answers with what it could not use and the client adds those back. When the host itself is the one asking (`from == null` in `Read`), refund locally instead of sending.
 
-**First wins for anything that hands out or costs items** (salvaging a wreck, repairing, swapping a battery): the client only asks; the host checks the object still needs it (still a wreck, still hurt), applies it for everyone and tells only the winner, by player id, to add or remove the items. Doing the inventory change on the client before asking lets two players pressing E within lag both get the parts ([Drones](13-example-mods.md#drones) 1.0.3).
+**First wins for anything that hands out or costs items** (salvaging a wreck, repairing, swapping a battery): the client only asks; the host checks the object still needs it (still a wreck, still hurt), applies it for everyone and tells only the winner, by player id, to add or remove the items. Doing the inventory change on the client before asking lets two players pressing E within lag both get the parts ([Drones](examples/drones.md) 1.0.3).
 
-**Something a player carries must survive them leaving.** On the host's slow tick, if the holder is missing from the player list two ticks in a row, put the thing down at their last known feet position and broadcast it; while they are present, keep that position up to date so a save never writes `Vector3.zero` ([Joyride](13-example-mods.md#joyride) 1.0.9 motors). A process that dies without quitting stays in `PlayerTracker` until Bolt times the connection out (about 2 minutes on LocalCoop), so test leaving with a real quit when you need it fast.
+**Something a player carries must survive them leaving.** On the host's slow tick, if the holder is missing from the player list two ticks in a row, put the thing down at their last known feet position and broadcast it; while they are present, keep that position up to date so a save never writes `Vector3.zero` ([Joyride](examples/joyride.md) 1.0.9 motors). A process that dies without quitting stays in `PlayerTracker` until Bolt times the connection out (about 2 minutes on LocalCoop), so test leaving with a real quit when you need it fast.
 
 ## Custom packets: `SonsSdk.Networking.Packets`
 
@@ -114,6 +125,7 @@ static void Network(GameObject prefab, int id, string serializer = null)
 - Spawn on the host: `BoltNetwork.isRunning ? BoltNetwork.Instantiate(prefab, pos, rot).gameObject : Object.Instantiate(prefab, pos, rot)`. Remove with `BoltNetwork.Destroy(go)` when the entity is attached, otherwise `Object.Destroy`.
 - Pick ids far from vanilla and other mods. `CustomBlueprintManager` takes `recipeId - 1` (node) and `recipeId` (built structure) for itself.
 - Don't nest a `BoltEntity` under another entity: `EntityBehaviour.entity` searches parents, and destroying an attached child logs errors.
+- Under the hood, registering puts the GameObject into `PrefabDatabase.Instance.Prefabs` and `PrefabDatabase._lookup[prefabId]`; Toni Macaroni's Fancy does those two writes by hand. It does them only when Bolt is running at `OnGameActivated`, which is too late for a client joining a world that already holds such a structure ([below](#clients-receive-entities-while-loading)). Prefab ids can also be authored inside an asset bundle ([02](02-project-setup.md#asset-bundles-with-game-components)).
 - A cloned **pickup** also needs its own registered id: the pickup prefab has a `BoltEntity` (`CoopDynamicPickUp`), and when a client drops it the game sends a `DropItem` with that `PrefabId`.
 
 ### Clients receive entities while loading
@@ -134,7 +146,7 @@ static class FindPatch
 }
 ```
 
-Custom blueprint recipes must also exist before structures deserialize: prefix the `ScrewStructureManager` deserialize method ([04](04-game-api-cookbook.md#custom-blueprint-structures)).
+Custom blueprint recipes must also exist before structures deserialize: prefix the `ScrewStructureManager` deserialize method ([04](cookbook/crafting-structures.md#custom-blueprint-structures)).
 
 ### Scene entities
 
@@ -172,22 +184,22 @@ public void Load(Data d) { if (BoltNetwork.isClient) return; Apply(d); }
 
 ## Remote players' hands
 
-Other players see your custom held item only if their copy of your avatar has the item's prop: prefix `Sons.Multiplayer.Client.CoopPlayerRemoteSetup.AddHeldItem` and add the `InventoryProps.PropDefinition` to that remote avatar's `_inventoryProps` ([04](04-game-api-cookbook.md#held-item)).
+Other players see your custom held item only if their copy of your avatar has the item's prop: prefix `Sons.Multiplayer.Client.CoopPlayerRemoteSetup.AddHeldItem` and add the `InventoryProps.PropDefinition` to that remote avatar's `_inventoryProps` ([04](cookbook/player-inventory-items.md#held-item)).
 
 ## Dedicated servers
 
-- `manifest.json` `"platform": "Universal"` (or `Server`), otherwise the server doesn't load the mod. Dependencies go in the server's `Libs/`.
-- `OnSdkInitialized` is **not** called on a dedicated server (no title scene). Put registration (packets, saveables, update hooks) in an idempotent `Setup()` that is also called from `IOnBeforeLoadSaveReceiver.OnBeforeLoadSave` and `OnGameStart`.
-- Guard every `LocalPlayer` access with `!LoaderEnvironment.IsDedicatedServer`.
+- `manifest.json` `"platform": "Universal"` (or `Server`), otherwise the server doesn't load the mod ([02](02-project-setup.md#manifestjson)). Dependencies go in the server's `Libs/`.
+- `OnSdkInitialized` is **not** called on a dedicated server (no title scene). Put registration (items, sounds, packets, saveables, update hooks) in an idempotent `Setup()` that is also called from `IOnBeforeLoadSaveReceiver.OnBeforeLoadSave` and `OnGameStart` (see `templates/MyMod.cs`).
+- `LoaderEnvironment.IsDedicatedServer` tells you where you are. Guard every `LocalPlayer` access with `!LoaderEnvironment.IsDedicatedServer`.
 - `IOnInWorldUpdateReceiver`, `SdkEvents.OnInWorldUpdate` and the obsolete `OnWorldUpdatedCallback` **never fire on a dedicated server** (they need `LocalPlayer.IsInWorld`). Host logic that ticks there must also subscribe to `GlobalEvents.OnUpdate`, gated by a flag you set in `OnGameStart`.
 - Some Harmony targets that are fine on a client crash the server at boot (seen: `BaseTrapController.IgnoreActor`). Patch class by class (`harmony.CreateClassProcessor(type).Patch()` in a try/catch, with `HarmonyPatchAll = false`) so you can skip one on the server, and bisect a boot crash by disabling mods one at a time.
 - Clients that join a game never read a save, so `OnBeforeLoadSave` doesn't run for them. Register blueprints and other per-world things again from `OnGameStart` too (idempotently), or joining players get none.
 - At `OnGameStart` the server has no terrain or colliders yet. Before putting saved objects back, wait until `Terrain.activeTerrain` exists and a downward raycast hits (check twice a second, only until it does), otherwise they fall through to y=0.
 - The server has its own hidden player (a Bolt entity at the spawn point). It shows up in `PlayerTracker.AllPlayers` on the server and on every client. Look players up by id; don't count them or pick "the nearest player" from that list without skipping it.
 - Server logs: `<ServerDir>/_RedLoader/Latest.log` for `RLog`; game exceptions go to the server's stdout.
-- RedLoader 0.8+ does not run on Linux Docker servers (issue #44).
+- RedLoader 0.8+ does not run on Linux Docker servers ([01](01-prerequisites.md#known-loader-issues-github-issues), issue #44).
 - Joining a server from a test client by IP: `CoopSteamManager.ShowDedicatedServerJoinByIpDialog("<LAN IP>:<game port>")` then `ModalDialogManager._instance.Current.OnOption1()`. Loopback or the query port fail with NotFound.
 
 ## Testing multiplayer
 
-See [09-testing](09-testing.md#multiplayer-tests). The minimum before publishing: host + one client, both joining a save that already contains your objects, plus building/using the feature from the client.
+How to run a host and a client, test pitfalls and what to check: [09](09-testing.md#multiplayer-tests).

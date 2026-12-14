@@ -100,6 +100,8 @@ Patterns ([`templates/Net.cs`](../templates/Net.cs) implements the first two, te
 4. **Absolute, not relative.** Send "printer 3 is now on page 5", not "next page": a lost or repeated message can't shift anything.
 5. **On-change broadcasts of one object** can be sent twice (now and ~0.3 s later) when a lost one would leave a client wrong until the next change.
 
+**Testing loss.** A test-only mod that skips a share of packets shows whether the retries work: patch `SonsSdk.Networking.Packets.HandlePacket` (internal static) with a prefix that returns false at random. A prefix on `BoltConnection.PacketReceived` does **not** work: Harmony runs every prefix even after one returns false (that only skips the original), so the SDK's own prefix there still handles the packet. Use a harness to send requests and grants at 50-100 % loss and check the item counts on both sides.
+
 ## Deterministic visuals
 
 For effects made of many parts (sprays, throws, debris), never stream per-particle or per-frame data. Send **one small event** with the inputs (origin, aim direction, count, a random seed) and let every peer simulate the same visuals with `new System.Random(seed)`. Only the owner (the host for world state, the acting player for their own feedback) applies gameplay effects such as damage, items or state changes. Validate remote input on the host with sanity bounds (count limits, maximum distance from the sender's player, finite numbers) before applying anything.

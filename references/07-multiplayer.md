@@ -223,6 +223,7 @@ Other players see your custom held item only if their copy of your avatar has th
 - The server has its own hidden player (a Bolt entity at the spawn point). It shows up in `PlayerTracker.AllPlayers` on the server and on every client. Look players up by id; don't count them or pick "the nearest player" from that list without skipping it.
 - Server logs: `<ServerDir>/_RedLoader/Latest.log` for `RLog`; game exceptions go to the server's stdout.
 - RedLoader 0.8+ does not run on Linux Docker servers ([01](01-prerequisites.md#known-loader-issues-github-issues), issue #44).
+- The server's Steam id: `GameServerManager.ServerId` stays 0 on a dedicated server (also with LanOnly off). Use `Steamworks.SteamGameServer.GetSteamID()` once `SteamGameServer.BLoggedOn()` is true (a few seconds after start). Ports, max players and password: `GameServerManager` statics.
 - Joining a server from a test client by IP: `CoopSteamManager.ShowDedicatedServerJoinByIpDialog("<LAN IP>:<game port>")` then `ModalDialogManager._instance.Current.OnOption1()`. Loopback or the query port fail with NotFound.
 
 ## Testing multiplayer

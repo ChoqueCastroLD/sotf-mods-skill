@@ -129,6 +129,7 @@ To see a technique inside a complete, published mod, use [13#find-a-technique](r
 - vanilla Bolt events from a client (`StructureCraftingNodeAddIngredient`), client-only local calls → [07#game-events](references/07-multiplayer.md#game-events)
 - remote players don't see the held item → [07#remote-players-hands](references/07-multiplayer.md#remote-players-hands)
 - client duplicates after join, coop client save, skip `Load` on clients → [07#saves-in-multiplayer](references/07-multiplayer.md#saves-in-multiplayer)
+- dedicated server Steam id (`ServerId` is 0 → `SteamGameServer.GetSteamID()`) → [07#dedicated-servers](references/07-multiplayer.md#dedicated-servers)
 - dedicated server, `OnSdkInitialized` / `OnInWorldUpdate` never fire, server crash at boot → [07#dedicated-servers](references/07-multiplayer.md#dedicated-servers)
 - two game copies on one PC, host from code → [09#multiplayer-tests](references/09-testing.md#multiplayer-tests)
 

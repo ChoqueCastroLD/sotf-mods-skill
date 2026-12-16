@@ -224,6 +224,7 @@ Other players see your custom held item only if their copy of your avatar has th
 - Server logs: `<ServerDir>/_RedLoader/Latest.log` for `RLog`; game exceptions go to the server's stdout.
 - RedLoader 0.8+ does not run on Linux Docker servers ([01](01-prerequisites.md#known-loader-issues-github-issues), issue #44).
 - The server's Steam id: `GameServerManager.ServerId` stays 0 on a dedicated server (also with LanOnly off). Use `Steamworks.SteamGameServer.GetSteamID()` once `SteamGameServer.BLoggedOn()` is true (a few seconds after start). Ports, max players and password: `GameServerManager` statics.
+- `"LanOnly": true` (the default in `dedicatedserver.cfg`) still logs on to Steam and gets a Steam id: a mod that lists servers publicly must read `LanOnly` from the cfg itself and skip those (nobody outside the LAN can join).
 - Joining a server from a test client by IP: `CoopSteamManager.ShowDedicatedServerJoinByIpDialog("<LAN IP>:<game port>")` then `ModalDialogManager._instance.Current.OnOption1()`. Loopback or the query port fail with NotFound.
 
 ## Testing multiplayer

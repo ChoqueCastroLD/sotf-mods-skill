@@ -130,6 +130,8 @@ To see a technique inside a complete, published mod, use [13#find-a-technique](r
 - remote players don't see the held item → [07#remote-players-hands](references/07-multiplayer.md#remote-players-hands)
 - client duplicates after join, coop client save, skip `Load` on clients → [07#saves-in-multiplayer](references/07-multiplayer.md#saves-in-multiplayer)
 - dedicated server Steam id (`ServerId` is 0 → `SteamGameServer.GetSteamID()`) → [07#dedicated-servers](references/07-multiplayer.md#dedicated-servers)
+- DS on the same PC: no NAT loopback, join its LAN ip on the game port → [07#dedicated-servers](references/07-multiplayer.md#dedicated-servers)
+- Second join after a failed one: the MultiplayerMenu page stays open, click its Back → [07#dedicated-servers](references/07-multiplayer.md#dedicated-servers)
 - LanOnly DS still has a Steam id: read `LanOnly` from dedicatedserver.cfg before listing it → [07#dedicated-servers](references/07-multiplayer.md#dedicated-servers)
 - dedicated server, `OnSdkInitialized` / `OnInWorldUpdate` never fire, server crash at boot → [07#dedicated-servers](references/07-multiplayer.md#dedicated-servers)
 - two game copies on one PC, host from code → [09#multiplayer-tests](references/09-testing.md#multiplayer-tests)

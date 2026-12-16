@@ -224,6 +224,8 @@ Other players see your custom held item only if their copy of your avatar has th
 - Server logs: `<ServerDir>/_RedLoader/Latest.log` for `RLog`; game exceptions go to the server's stdout.
 - RedLoader 0.8+ does not run on Linux Docker servers ([01](01-prerequisites.md#known-loader-issues-github-issues), issue #44).
 - The server's Steam id: `GameServerManager.ServerId` stays 0 on a dedicated server (also with LanOnly off). Use `Steamworks.SteamGameServer.GetSteamID()` once `SteamGameServer.BLoggedOn()` is true (a few seconds after start). Ports, max players and password: `GameServerManager` statics.
+- A DS on the same PC as the client: most routers do not loop back, so its public ip:port never answers from inside. Its LAN address answers on the GAME port (`DedicatedServerByIpPortRequest` with the query port or 127.0.0.1 failed); check the returned Steam id is the one you expect.
+- Driving the game's join from code: after a failed join the MultiplayerMenu page (its own scene) stays open, `TitleMenu` is not found and `BottomCanvas` is inactive, so pressing title buttons again fails. Close it by clicking any active button named "Back", or reuse the already-open `DedicatedServerBrowser`.
 - `"LanOnly": true` (the default in `dedicatedserver.cfg`) still logs on to Steam and gets a Steam id: a mod that lists servers publicly must read `LanOnly` from the cfg itself and skip those (nobody outside the LAN can join).
 - Joining a server from a test client by IP: `CoopSteamManager.ShowDedicatedServerJoinByIpDialog("<LAN IP>:<game port>")` then `ModalDialogManager._instance.Current.OnOption1()`. Loopback or the query port fail with NotFound.
 

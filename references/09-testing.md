@@ -150,6 +150,9 @@ Co-op test pitfalls:
 - Build the host's and the client's live scripts one after the other (about 15 s apart): parallel builds of the same project collide.
 - Keep a headless client near the host's action: Bolt stops syncing far entities ([07](07-multiplayer.md#timing-differences-you-will-hit)).
 - A batchmode client can't equip, aim or open menus. Test its actions by calling your mod's own client request path from a live script through reflection (the same function the prompt calls), then check the host and the client logs.
+- A batchmode client's camera does not turn when you set the player's rotation or `MainRotator` angles. To test "is the player looking at X", move the player so that the camera's current forward points at X.
+- **Tests that must not touch the game you play:** the template's `Directory.Build.targets` copies every build into the real game's `Mods` (the dll, pdb and manifest). Build test versions with `-p:DisableCopyToGame=True` and copy the dll by hand to the test copy and the dedicated server only. A dedicated server (LAN only) plus the batchmode client copy runs with no window at all, so the PC stays usable.
+- A live script loads only when its dll changes after the game started: rebuild it once the client is in the world.
 - Turn godmode on on both sides first: a host that dies right after loading (cannibals, a fall, a save made in a dangerous spot) stops every in-world tick.
 
 What to check, every time:

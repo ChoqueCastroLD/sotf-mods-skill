@@ -189,6 +189,9 @@ bool IsPrefab(GameObject root) => root.scene.name == "DontDestroyOnLoad" && !(ro
 
 ## Timing differences you will hit
 
+- **Ask the host only when you can use the answer.** A joining client that says hello in `OnGameStart` can get the host's state before it has found the world objects that state refers to (props of a scene that is still loading). Messages about an object not found yet were dropped while still counted as received, so the join looked complete and moved vehicles showed at their original spots. Send the hello after your own scan succeeded (or keep what you cannot apply yet).
+- **Loose pickups are only physical on the machine that owns them.** A pickup dropped by the server or another player is a kinematic body on your client: nothing you move can push it. Logs keep solid colliders there (layer `Prop`), stones have none. A vehicle that tests for obstacles stops dead against such a log, while in single player it would shove it aside: skip colliders whose `attachedRigidbody` is kinematic and belongs to a `Sons.Gameplay.PickUp`.
+- **A remote copy of something you teleport every frame throws dynamic bodies.** On the server (low tick rate) the copy of a client-driven vehicle arrives in big steps; a kinematic collider that lands inside a dynamic pickup launches it or pushes it under the terrain. On machines that do not drive it, `Physics.IgnoreCollision` its colliders with the loose bodies around it (and undo it when they are left behind).
 - `PlaceStructureNode` on the host in multiplayer: the node appears a few frames later. Wait before looking for it.
 - Hooks that run once in SP can run twice in MP (e.g. `GardenPlot.Awake` **and** `Attached` in the same frame). Guard work by instance id.
 - Bolt calls `Attached()` on entity behaviours when the entity attaches to the network, after `Awake`. Hook both only if you guard against double work.

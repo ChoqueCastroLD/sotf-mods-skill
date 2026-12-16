@@ -7,6 +7,8 @@ The game is IL2CPP: its code is native and you talk to it through generated C# w
 
 ## How the wrappers behave
 
+- **`List<T>.Contains` / `HashSet<T>` of game objects do not dedupe.** Every lookup (`collider.attachedRigidbody`, `GetComponent`, array elements) hands out a new wrapper for the same native object, and managed collections compare wrappers. A `List<Rigidbody>.Contains(rb)` check let one body in four times (once per collider), and it was then moved four times per frame. Key by `obj.Pointer` (`HashSet<IntPtr>`) or `GetInstanceID()`.
+- **`...NonAlloc` physics queries need Il2Cpp arrays.** `Physics.OverlapBoxNonAlloc(..., new Collider[64], ...)` compiles (the managed array converts implicitly), but the game fills a temporary copy: your array stays empty and the count is still right. Declare the buffers as `Il2CppReferenceArray<Collider>` / `Il2CppStructArray<RaycastHit>` (`new(64)`).
 - Every game object you hold is a **managed wrapper around a native pointer**. `GetComponent`, `Transform.Find`, `transform.root`, list indexers... return a **new wrapper on every call**.
   - `==` between two wrappers of the same object may be false. `List<Transform>.Contains`, `HashSet<T>`, dictionary keys, `Distinct()` compare wrappers, not objects. Key by `GetInstanceID()` or compare `.Pointer`.
   - Unity's overloaded `==` on `UnityEngine.Object` still works for null/destroyed checks (`go == null`). Use it rather than `is null` or `?.` on Unity objects: a destroyed object is not a C# null.

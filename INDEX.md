@@ -106,6 +106,8 @@ To see a technique inside a complete, published mod, use [13#find-a-technique](r
 - SUI `Observable`, `Bind`, `ToObservable`, `PanelPosAnimator`, `PanelBlur`, `BindKeyConfig`, pooled list cells → [cookbook/ui-localization#sui-idioms](references/cookbook/ui-localization.md#sui-idioms)
 - markers or nameplates over actors, `WorldToScreenPoint` overlay → [cookbook/ui-localization#screen-space-markers-that-follow-bones](references/cookbook/ui-localization.md#screen-space-markers-that-follow-bones)
 - translate item and blueprint names, `SelectedLocale` PlayerPref → [cookbook/ui-localization#localization](references/cookbook/ui-localization.md#localization)
+- new animal / creature type, `VailActorTypeId`, `_typeToClass`, `CharacterDefinition`, actor pool, `VailController` brain in code, `VailSpawner`, creature save, `IEntityReplicationFilter` (players without the mod) → [cookbook/npcs#a-new-native-creature](references/cookbook/npcs.md#a-new-native-creature)
+- custom FMOD bank, `loadBankFile`, find the game's events by path, animation event sounds → [cookbook/sound-vfx#sound](references/cookbook/sound-vfx.md#sound)
 - cannibal / creature AI, Vail, activation and culling → [cookbook/npcs#ai-vail](references/cookbook/npcs.md#ai-vail)
 - Virginia combat, `StateSet._groupsList`, `CacheRuntimeGroupList`, block an actor type spawning, `GPSLocator` / `GPSLocatorIcons` enemy map icons → [cookbook/npcs#ai-vail](references/cookbook/npcs.md#ai-vail)
 - re-skin a character, `SkinnedMeshBoneRemapCache`, blood reveal renderer, retexture Kelvin / Virginia outfits → [cookbook/npcs#actors-hiding-bodies-hitboxes-and-ragdolls](references/cookbook/npcs.md#actors-hiding-bodies-hitboxes-and-ragdolls)

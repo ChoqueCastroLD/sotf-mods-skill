@@ -6,6 +6,7 @@ Sections: [Sound](#sound) · [Particles and impacts](#particles-and-impacts) · 
 
 ## Sound
 
+- **Your own FMOD bank** *(from userxtds's Brown Bears, not tested by us)*: build a bank in FMOD Studio, ship `Name.strings.bank` and `Name.bank` with the mod, and load both (strings first) with `FMODUnity.RuntimeManager.StudioSystem.loadBankFile(path, LOAD_BANK_FLAGS.NORMAL, out bank)` (result 70 means it is already loaded). Then `studio.getEvent("event:/...", out description)`, `description.loadSampleData()`, and per sound `description.createInstance(out instance)`, `instance.set3DAttributes(RuntimeUtils.To3DAttributes(position))`, `start()`, `release()`. Unload the banks when the mod stops. To reuse the game's own events without knowing their paths, walk `studio.getBankList` → `bank.getEventList` → `description.getPath` and match by name (they find the moose footsteps this way). A prefix on `FMOD_AnimationEventHandler.playFMODEvent` / `playFMODEventWithTimeOut` / `playFMODEventLocal` (string) lets animation events of your own model play your sounds.
 The game uses FMOD Studio. `FMOD_StudioSystem` is in the **global namespace** (`FMOD.Unity.dll`).
 
 ```csharp

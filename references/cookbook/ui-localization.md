@@ -57,6 +57,21 @@ From Toni Macaroni's RedCensor, not tested in game. Fits nameplates and markers.
 - A component on each actor (added to the actor prefab, [08](../08-performance.md#pattern-change-the-prefab-not-every-instance)) finds its bones by path once in `Awake` and in `LateUpdate` places an image at `camera.WorldToScreenPoint(bone.position + bone.TransformDirection(offset))`, sized `clamp(maxSize / distance, min, max)`, shown only when the bone is in front of the camera and `LocalPlayer.CurrentView == PlayerInventory.PlayerViews.World`. Cache `Camera.main`.
 - Outfits are applied after `OnEnable`: decide about the actor a second later (a short coroutine), not in `Awake`.
 
+### Restyling the game's own menus
+
+From Modern UI (mod 363), tested in game. Keep the game's buttons, dropdowns and fields doing the work; only change how they look, so the gamepad, the launcher and other mods that press them keep working.
+
+- **When**: hook the moment the game enables a screen, not a poll. `InputActionMapState.OnEnable` with `name == "TitleMenu"` (title menu), `InputGamepadMenuHelper.OnEnable` (every title pop-up and sub-page), `OptionsGuiManager.OnEnable` / `CustomGameSetupGuiManager.OnEnable`, `GameServerBrowserGui.OnEnable` (servers), `LoadMenu.SetupSlots` (save slots made). Postfixes run before the frame is drawn, so the vanilla look never flashes.
+- **In a world?** `LocalPlayer.IsInWorld` can be false while the pause menu is open; also check `PauseMenu.IsActive` or `LocalPlayer.Transform`, or the pause menu's settings get half-restyled.
+- **Values set quietly**: the options pages fill dropdown values without firing `onValueChanged`. Read every value again when a tab opens (`OptionsGuiManager.SetActive` postfix) and once the page has faded in.
+- **Stand-in options**: some dropdowns hold placeholders ("A", "B", "C" for the server browser's source) and the game writes the real text on its label; the host dialog's player count lists 8 down to 2. Show the label, not `options[value]` or a "1 / 7" count, for those.
+- **Pooled list rows** (`ServerInfoGuiItem`): the game restyles nothing per row, it clones a template. Style the template once; the clones come out styled (including your added children), so per clone only record your handles. A row's buttons stay active with only their `_content` toggled: give them layout width only while shown (postfix `ApplyButtonsActiveState`), or they eat the name column.
+- **Buttons shrink to their text** once the torn art (`ContentPanel/ButtonPanel`) is hidden: disable the button's and `ContentPanel`'s `HorizontalLayoutGroup` and `ContentSizeFitter`, stretch `ContentPanel`, then size the button with a `LayoutElement`.
+- **Glitch text**: the hologram letters are a `HologramLetteringCanvas` child (not always a `Canvas` component): find it by transform name and deactivate it.
+- **The one pop-up** (`DynamicModalDialogGui`, all title and pause confirmations): its backing `BlurredTitleScreenBackground` and its card use their own materials (a blur and `DarkGreyBackgroundTransparent`): set `material = null` before giving them plain colours. The game resets the backing's colour on every show (transparent in a world), so reapply it each time it opens.
+- **Linear colour space**: UI alpha blends in linear, so 0.03-0.07 white already reads as a grey plate, and 0.97-opaque cards still let bright text behind show through. Use 1 for cards.
+- **Highlight one thing**: follow the input used last (mouse moved → the row under the mouse; selection moved without the mouse → the selected row), not both, or a gamepad-selected row and a hovered row light up together.
+
 ## Localization
 
 - 16 locales: `cs de en es fi fr it ja ko pl pt ru sv tr zh zh-Hant`. Current: `LocalizationSettings.SelectedLocale?.Identifier.Code`. Look up the exact code, then `code.Split('-')[0]`, then English.

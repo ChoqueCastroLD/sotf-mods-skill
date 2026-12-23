@@ -113,12 +113,15 @@ InputSystem.QueueStateEvent(Mouse.current, new MouseState());
 - Mouse deltas: `new MouseState { delta = new Vector2(dx, dy) }` per frame.
 - Keyboard: plain keyboard state events were not picked up; `Live.KeySet` writes the key bit directly into a `StateEvent` of `Keyboard.current`. Typed text: `InputSystem.QueueTextEvent(Keyboard.current, c)`. As a last resort, OS-level `keybd_event` with the key's scan code (focused window only).
 - UI buttons: invoke them directly (`button.onClick.Invoke()`); `Live.Click("Label")` finds a button by its TextMeshPro label.
+- Hover without a real mouse: `InputState.Change(Mouse.current.position, new Vector2(x, y))` moves the Input System pointer; the UI's `OnPointerEnter` and your own `RectangleContainsScreenPoint` checks both follow it.
 
 ### Screenshots
 
 - From inside: `ScreenCapture.CaptureScreenshot(path)` (`UnityEngine.ScreenCaptureModule`), then wait ~0.5 s for the file.
 - For a custom angle, create your own `Camera` with a higher `depth` and `cullingMask = Camera.main.cullingMask`; for the inventory, `CopyFrom` the highest-depth camera (`InventoryCamera`). Freecam plus moving `Camera.main` can leave the view stuck.
 - From outside: [`scripts/winshot.ps1`](../scripts/winshot.ps1) captures the game window with `PrintWindow` (`sotf-test.sh shot`).
+- **A visible test game without a visible window**: start a second game copy on a hidden Windows desktop (`CreateDesktop` + `CreateProcess` with `STARTUPINFO.lpDesktop`). It renders normally, never takes focus or shows on the user's screen, and `PrintWindow` or `ScreenCapture` still work. Keep a process holding a handle to the desktop (e.g. a PowerShell `OpenDesktop` + sleep): when nothing holds it, the desktop can vanish while the game starts and the game exits before writing a log. Pass the game's arguments as a named `-b` parameter to the PowerShell script: a positional value that starts with `-` is taken for a parameter name and dropped.
+- For screenshots at a size other than the window's, `Screen.SetResolution(1920, 1080, FullScreenMode.Windowed)` then `ScreenCapture.CaptureScreenshot` (the options scene can put its own resolution back).
 - Bunker interiors only render after entering through the door: use outdoor spots for visual checks.
 - Look at your screenshots. "The log says it worked" and "it looks right" are different checks.
 - For detail checks (a model's eyes, a screen on a machine) render your own camera into a `RenderTexture` and save that: shots from the player's camera keep landing inside fur, foliage or terrain.

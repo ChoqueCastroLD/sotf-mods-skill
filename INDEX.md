@@ -155,6 +155,7 @@ To see a technique inside a complete, published mod, use [13#find-a-technique](r
 - tick only while a feature is active → [08#performance-rules](references/08-performance.md#performance-rules)
 - Vector3 / Mathf slow in loops, mesh building → [08#hot-loops](references/08-performance.md#hot-loops)
 - slow loading, time-slicing, vsync / 30 fps cap during load → [08#load-time](references/08-performance.md#load-time)
+- fps cap, FpsLimiter, "Fps Limiter set to" log spam, targetFrameRate ignored with vsync → [08#load-time](references/08-performance.md#load-time)
 - measuring frame time, background game capped at 30 fps → [08#measuring-frame-time-and-hitches](references/08-performance.md#measuring-frame-time-and-hitches)
 
 ## Testing

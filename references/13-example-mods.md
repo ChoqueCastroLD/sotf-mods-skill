@@ -13,7 +13,7 @@ Thirteen complete, published mods with open source (MIT), written with the rules
 |---|---|---|
 | [Garden Beds](examples/garden-beds.md) | Hoes that till garden beds, watering, compost bins and a compost-throwing cooking pot | cloned items, sunken vanilla planters, custom blueprints, patches, host-authoritative NetEvent, seed-replayed cosmetics |
 | [Gone Fishing](examples/gone-fishing.md) | A craftable fishing rod: cast, tease, strike and fight fish, rare catches and a trophy mount | cloned items and held models, Harmony, water detection, fishing line, cosmetic networking, per-player save |
-| [Captives](examples/captives.md) | Capture cannibals, break them into thralls and found colonies: homes, trades, daily routines, expeditions, player leaders | Vail NPC control, the game's own path finding and fighting mind, notepad menus, buildings from the game's meshes, delta networking, dedicated servers, jobs with other mods |
+| [Captives Colonies](examples/captives.md) | Capture cannibals, break them into thralls and found colonies: homes, trades, daily routines, expeditions, player leaders | Vail NPC control, the game's own path finding and fighting mind, notepad menus, buildings and furniture from the game's meshes, heaps of real items, paths on the terrain, delta networking, dedicated servers, jobs with other mods |
 | [Bring the Printer](examples/bring-the-printer.md) | Rebuild a working bunker 3D printer at your base, wired to a solar panel | custom blueprints and items, Bolt entities, electricity, reused game device, book page generator |
 | [Quick Inventory](examples/quick-inventory.md) | A fast 2D inventory with icons, filters, search and a crafting cloth on the game's recipes | 2D UI (canvas, TextMeshPro, scroll, pooling, drag and drop), input lock, recipe database, client-only |
 | [Cryptids of the Forest](examples/cryptids.md) | Two cryptid minibosses (Slender Man, Bigfoot) on the game's own AI bodies, ragdolls and trees | borrowed Vail actors, custom skinned meshes, DamageNode hits, ragdolls, trees, generated sounds |
@@ -50,6 +50,7 @@ Thirteen complete, published mods with open source (MIT), written with the rules
 | GPS markers on NPCs | [Captives](examples/captives.md#menus) |
 | Buildings made of the game's own meshes that grow stick by stick | [Captives](examples/captives.md#buildings) |
 | A structure nobody can break, and taking it down only after a question | [Captives](examples/captives.md#buildings) |
+| Furnish a building with the game's own furniture, show a stock as heaps of real items, paths and bare earth on the terrain | [Captives](examples/captives.md#colonies) |
 | A full 2D UI: canvas, TextMeshPro, scroll views, pooling, drag and drop, input lock through SUI | [Quick Inventory](examples/quick-inventory.md#ui) |
 | Take over a vanilla UI key | [Quick Inventory](examples/quick-inventory.md#harmony) |
 | World-space prompts (`LinkUi`) with custom icons | [Garden Beds](examples/garden-beds.md#input--ui), [Gone Fishing](examples/gone-fishing.md#ui), [Captives](examples/captives.md#interaction), [Joyride](examples/joyride.md), [Drones](examples/drones.md#input--ui) |

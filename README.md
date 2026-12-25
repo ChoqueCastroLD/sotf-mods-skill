@@ -59,8 +59,9 @@ scripts/
   sotf-test.sh           launch/watch/stop tagged test instances (Git Bash)
   winshot.ps1            window screenshot
   TypeDump/              signature dumper for interop dlls (dnlib)
-  live/                  live hot-load bridge for experiments (dev only), method addresses (SharedBodies.cs)
+  live/                  live hot-load bridge for experiments (dev only), method addresses (SharedBodies.cs), dead references (DeadRefs.cs)
   callers.py             who calls a game method, read from GameAssembly.dll
+  crashdump.py           exception and stack of a crash dump, no debugger needed
   publish-version.py     upload a version to sotf-mods.com
   publish-new.py         create a new listing (draft, preflight, submit)
   listing.example.json

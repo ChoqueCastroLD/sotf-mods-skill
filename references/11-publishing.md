@@ -62,6 +62,8 @@ The full API is described at `https://sotf-mods.com/api/v2/openapi.json`. Things
 
 When a feature leaves the mod, take its photos and text out of the README, the description and the gallery in the same release.
 
+**Giving a mod a new name**: change `name` in the manifest, `name` on the listing (`PATCH /studio/mods/{id}`; its address stays), the README and the pictures. Keep the manifest's `id`, the dll, the save key, the config file and the repository, or updates install a second copy next to the old one and saves lose their data. Say it in the first line of the notes. A version has no title of its own: put the name of a big update as a heading on top of its changelog.
+
 ## Rate limits
 
 - `429` comes with `Retry-After` (seconds); the scripts wait and retry.

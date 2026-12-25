@@ -663,7 +663,7 @@ For quick experiments without restarting the game, this repository includes a **
 ### 11.4 What to test
 
 - A fresh world and an existing save.
-- Save → quit to desktop → load, and save → main menu → load. They behave differently.
+- Save → quit to desktop → load, and save → main menu → load. They behave differently. Look around in the second world: things left standing from the first one and things that are missing don't show in the log.
 - A full inventory, death, night, a cave if your feature can be used there.
 - Another language (then switch back).
 - Settings changed while playing.
@@ -836,7 +836,7 @@ These seven mods are open source (MIT) and follow everything in this guide. Read
 |---|---|
 | [Garden Beds](https://github.com/ChoqueCastroLD/sotf-garden-beds) | Cloned tools with composed models, reusing a vanilla structure, custom blueprints, taking over the cooking pot, growth and weather, host-authoritative networking with refunds, 16 languages |
 | [Gone Fishing](https://github.com/ChoqueCastroLD/sotf-gone-fishing) | A fishing minigame: items and hand props, water and wave detection, a fishing line, FMOD loops, a trophy mount, cosmetic-only sync, dedicated server support |
-| [Captives](https://github.com/ChoqueCastroLD/sotf-captives) | Taking control of an NPC's AI, root-motion walking, poses, a give-items bag, tactipad orders, a rope, snapshots and requests in multiplayer |
+| [Captives Colonies](https://github.com/ChoqueCastroLD/sotf-captives) | Taking control of an NPC's AI, the game's own path finding, poses, jobs and daily routines, buildings from the game's meshes, a give-items bag, notepad menus, a rope, snapshots and requests in multiplayer |
 | [Bring the Printer](https://github.com/ChoqueCastroLD/bringtheprinter) | Items with custom icons, a blueprint structure, electricity and wiring, reusing a real game device, Bolt prefabs, host-authoritative world state |
 | [Quick Inventory](https://github.com/ChoqueCastroLD/sotf-quick-inventory) | A full 2D UI: canvas, TextMeshPro, scrolling, drag and drop, crafting from code, taking over the inventory key, 16 languages |
 | [Cryptids of the Forest](https://github.com/ChoqueCastroLD/sotf-cryptids) | Bosses: a custom model on a borrowed, hidden actor body, hitboxes moved onto the model's bones, thrown ragdolls, budgeted tree smashing, host-driven fights in co-op |

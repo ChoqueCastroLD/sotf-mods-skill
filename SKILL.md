@@ -55,8 +55,9 @@ Everything here was verified in the running game or in the SDK source unless mar
 | `templates/README.template.md`, `CHANGELOG.template.md`, `gitignore.template` | player-facing docs, `.gitignore` |
 | `scripts/sotf-test.sh`, `winshot.ps1` | launch / wait / errors / shot / stop tagged test instances; window screenshot |
 | `scripts/TypeDump/` | dump types, members, fields and IL from interop or SDK dlls |
-| `scripts/live/` | dev-only hot-load bridge (`run.sh`); `SharedBodies.cs`: method addresses and patch targets that share their code |
+| `scripts/live/` | dev-only hot-load bridge (`run.sh`); `SharedBodies.cs`: method addresses and patch targets that share their code; `DeadRefs.cs`: references that will crash the game at the next change of scene |
 | `scripts/callers.py` | who calls a game method, from `GameAssembly.dll` (needs numpy) |
+| `scripts/crashdump.py` | where a crash dump crashed: exception and stack, no debugger needed |
 | `scripts/publish-version.py`, `publish-new.py`, `listing.example.json` | upload a version; create a new listing |
 
 [GUIDE.md](GUIDE.md) is the same knowledge as one long walkthrough for human readers; agents should use the index and references instead.

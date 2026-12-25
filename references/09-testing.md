@@ -155,6 +155,8 @@ You need a host and a client. Options, from easiest:
 
 **Crowds.** Test the feature at its limits, not with one of each (40 captives, 4 colonies, everything built): time your own tick with a `Stopwatch` and compare the server's frame rate with and without the mod. That is where a check that is fine for one NPC shows its cost.
 
+**A whole day.** What follows the clock (hunger, sleep, shifts, timers) meets only over hours: set `Time.timeScale = 5` in a test game with everything built and everybody busy, let a day pass, and log once a minute what each one is doing. Somebody who does the same for too long is stuck.
+
 Co-op test pitfalls:
 
 - Build the host's and the client's live scripts one after the other (about 15 s apart): parallel builds of the same project collide.
@@ -180,13 +182,13 @@ The one checklist to run before every release (copy it into the release notes or
 Testing ([the test loop](#the-test-loop)):
 
 - [ ] Fresh world and an existing save.
-- [ ] Save → quit to desktop → load (cold start), and save → main menu → load (warm start). They behave differently (item registration, statics that survive). Nothing duplicated or lost.
+- [ ] Save → quit to desktop → load (cold start), and save → main menu → load (warm start). They behave differently (item registration, statics that survive). Nothing duplicated or lost. **Look at the second world**, also after loading another save: what stands there from the first one ([hideFlags](cookbook/crafting-structures.md#custom-blueprint-structures)), and what is bare because a cached mesh died with its scene? The log says nothing about either.
 - [ ] Inventory full, player death, night, inside a cave if relevant.
 - [ ] Another language (then restore it).
 - [ ] Mod settings changed at runtime.
 - [ ] `Latest.log` clean of your exceptions after a 10–15 minute session (GC-related crashes show up late, [05](05-il2cpp-gotchas.md#injected-classes-classinjector)).
 - [ ] If the mod uses a thread or changed what it does at startup: start the game a dozen times in a row (hidden) and check that it gets to the title and still reacts each time. A crash that needs the garbage collector at one exact moment doesn't show in one start ([05](05-il2cpp-gotchas.md#threads-of-your-own)).
-- [ ] SDK GC workarounds applied if you use `SetupObjectAsCraftingNode` (custom blueprints) or `ItemBuilder.AddInventoryItem` ([05](05-il2cpp-gotchas.md#injected-classes-classinjector)).
+- [ ] SDK GC workarounds applied if you use `SetupObjectAsCraftingNode` (custom blueprints) or `ItemBuilder.AddInventoryItem`, and [`DeadRefs.Report`](../scripts/live/DeadRefs.cs) finds nothing dead after a first load, a second one and ten minutes of play ([05](05-il2cpp-gotchas.md#injected-classes-classinjector)).
 - [ ] No measurable frame cost while the feature is idle, no periodic stutter: frame time with the feature active vs mod removed ([08](08-performance.md#measuring-frame-time-and-hitches)).
 
 Multiplayer ([above](#multiplayer-tests), [07](07-multiplayer.md)):

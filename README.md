@@ -59,7 +59,8 @@ scripts/
   sotf-test.sh           launch/watch/stop tagged test instances (Git Bash)
   winshot.ps1            window screenshot
   TypeDump/              signature dumper for interop dlls (dnlib)
-  live/                  live hot-load bridge for experiments (dev only)
+  live/                  live hot-load bridge for experiments (dev only), method addresses (SharedBodies.cs)
+  callers.py             who calls a game method, read from GameAssembly.dll
   publish-version.py     upload a version to sotf-mods.com
   publish-new.py         create a new listing (draft, preflight, submit)
   listing.example.json
@@ -67,7 +68,7 @@ scripts/
 
 ## Requirements
 
-Windows, Sons of the Forest (Steam), RedLoader 0.8.6, .NET SDK 6 or newer, Git Bash, Python 3 (standard library only). The publish scripts read the sotf-mods.com API key from the `SOTF_API_KEY` environment variable and never print it.
+Windows, Sons of the Forest (Steam), RedLoader 0.8.6, .NET SDK 6 or newer, Git Bash, Python 3 (standard library only, except `callers.py`, which needs numpy). The publish scripts read the sotf-mods.com API key from the `SOTF_API_KEY` environment variable and never print it.
 
 ## Contributing
 

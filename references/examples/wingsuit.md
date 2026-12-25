@@ -2,7 +2,7 @@
 
 Craft a wingsuit (5 cloth, 2 duct tape, 2 rope) and carry it in the backpack. Fall from anywhere a few metres high, press Jump, and fly where you look, like a game elytra: look down to dive, up to climb on your speed (never more than 10 m above where the wings opened), Sprint to push, Ctrl to brake, Jump to fold and reopen. Landings, hard landings, crashes and splashes are judged by speed and angle; the wind, view and cloth react to speed. Other players see the wings and the pose.
 
-**Repo** [ChoqueCastroLD/sotf-wingsuit](https://github.com/ChoqueCastroLD/sotf-wingsuit) · **Version** 1.1.1 · **Multiplayer** every player needs it; each player flies their own suit and the others see it. Also works in single player.
+**Repo** [ChoqueCastroLD/sotf-wingsuit](https://github.com/ChoqueCastroLD/sotf-wingsuit) · **Version** 1.1.6 · **Multiplayer** every player needs it; each player flies their own suit and the others see it. Also works in single player.
 
 ## Contents
 
@@ -64,7 +64,7 @@ Craft a wingsuit (5 cloth, 2 duct tape, 2 rope) and carry it in the backpack. Fa
 
 | Technique | Where | How it works |
 |---|---|---|
-| **Feedback** · Speed you can feel | [`Fx.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Fx.cs) `Wind.Update`, `Fx.Late`, `Fx.Fov`, `Fx.Streaks`, `Fx.Probe` | Three FMOD loops (glider rush, intense wind, tent flaps) with volume and pitch from speed and gusts. `FovManager` widens the view up to 14°; the game's camera shaker scaled with speed (only if the player's shake setting is on); a particle system of streaks above 25 m/s. Two sphere casts ten times a second play a whoosh when something passes close, not straight ahead. |
+| **Feedback** · Speed you can feel | [`Fx.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Fx.cs) `Wind.Update`, `Fx.Late`, `Fx.Fov`, `Fx.Streaks`, `Fx.Probe` | Three FMOD loops (glider rush, intense wind, tent flaps) with volume and pitch from speed and gusts. `FovManager` widens the view up to 14°, eased by the mod itself (`MoveTowards`) and registered every frame with a huge speed: the game multiplies its own speed by the frame time twice, so up to 1.1.5 the view hardly moved ([why](../cookbook/ui-localization.md#field-of-view)); the game's camera shaker scaled with speed (only if the player's shake setting is on); a particle system of streaks above 25 m/s. Two sphere casts ten times a second play a whoosh when something passes close, not straight ahead. |
 | **Feedback** · Trails and altimeter | [`Trails.cs`](https://github.com/ChoqueCastroLD/sotf-wingsuit/blob/main/Trails.cs) `Trails.Late`, `Altimeter.Tick` | Puffs are emitted evenly along each wingtip's path since the last frame (so a fast flyer leaves a line), above a speed or in a hard pull-up, for every flyer. The altimeter beeps faster and higher as time-to-impact (clearance over sink rate) drops below 7 s. |
 
 ## UI

@@ -1,7 +1,7 @@
 # 08. Performance
 
 Read when: the game stutters or loses fps with your mod, a hitch repeats every second, loading got slower, or you are about to scan for objects, poll every frame or write a tight loop.
-Sections: [Measured costs (RedLoader 0.8.6, a normal save)](#measured-costs-redloader-086-a-normal-save), [Performance rules](#performance-rules), [Pattern: hook-fed list with a throttled tick](#pattern-hook-fed-list-with-a-throttled-tick), [Pattern: change the prefab, not every instance](#pattern-change-the-prefab-not-every-instance), [Measuring frame time and hitches](#measuring-frame-time-and-hitches), [Hot loops](#hot-loops), [Load time](#load-time)
+Sections: [Measured costs (RedLoader 0.8.6, a normal save)](#measured-costs-redloader-086-a-normal-save), [Performance rules](#performance-rules), [Pattern: hook-fed list with a throttled tick](#pattern-hook-fed-list-with-a-throttled-tick), [Pattern: change the prefab, not every instance](#pattern-change-the-prefab-not-every-instance), [Measuring frame time and hitches](#measuring-frame-time-and-hitches), [Hot loops](#hot-loops), [First-use stutter](#first-use-stutter), [Load time](#load-time)
 
 The game already runs close to the limit on many PCs. A mod that costs 1 ms per frame, or causes a 100 ms hitch once a second, gets noticed and uninstalled. Players describe periodic scans as "stutter like a clock". The bar: no measurable frame cost while the feature is idle, no periodic hitches.
 
@@ -18,6 +18,11 @@ The game already runs close to the limit on many PCs. A mod that costs 1 ms per 
 | Unity struct maths through interop: `Vector3.Cross` + `normalized` + add | ~0.6 µs |
 | `Color.linear` / `Mathf.Clamp01` | ~0.3 µs / ~0.09 µs |
 | `transform.position` / `Terrain.SampleHeight` | ~0.47 µs / ~0.23 µs |
+| Enumerating `VailActorManager.GetActiveActors()` | ~0.17 ms, 4-6 ms spikes in a crowd |
+| `VailWorldSimulation.FindWorldActor(id)` | a linear search through every creature of the island: use `actor.GetWorldSimActor()` |
+| First run of a method (.NET compiles it) | 1-30 ms, once; see [first-use stutter](#first-use-stutter) |
+| A garbage collection | 5-20 ms every ~8-12 s, with or without mods: less garbage makes them rarer, not shorter |
+| 40 captives walking and working (Captives 2.0) | ~0.75-1 ms per frame. A dedicated server with 35 of them ran at 31 fps instead of 44 until the game's own thinking was held there too ([npcs](cookbook/npcs.md#ai-vail)) |
 | A mesh-building loop (128 m map chunk), Unity maths vs plain floats | ~3 ms → ~0.3 ms |
 
 ## Performance rules
@@ -91,6 +96,34 @@ A game running in the background (a dev instance without focus) is capped at abo
 - Keep the best candidate in locals while iterating instead of building and sorting a list.
 - Cache `transform` positions you read many times per frame in a local.
 - In loops that run thousands of times (mesh building, per-vertex colours) do the maths on plain `float`s: under Il2CppInterop every `Vector3`, `Color` and `Mathf` method is a native call. Write cross products, dot products, lerps and clamps by hand, build colours with object initializers, and use a lookup table for sRGB → linear. Example: the Minimap mod's `World.cs` and `Chunks.cs` ([13](examples/minimap.md)).
+
+- Many thinkers (NPCs, machines): give each its own next time (`_next = Time.time + 0.045f`, started at a random offset) so they never all run in the same frame, let expensive looks around run every 0.4-1 s, and hand the list out round-robin when it is long.
+- Small props you spawn (food in a trough, tools on a bench) need a `LODGroup` with one level that ends at 1-2 % of the screen height: nothing culls them otherwise.
+- On a worker thread use `System.Numerics` and `MathF`; `UnityEngine.Vector3` and friends are Il2Cpp calls ([load time](#load-time)).
+
+## First-use stutter
+
+.NET compiles a method the first time it runs. The first time a player opens your menu, builds your structure or starts a fight, dozens of methods compile in one frame, which is felt as a hitch even though the same thing is instant afterwards. Compile everything ahead on a thread at the title screen *(tested: SP, host + client, dedicated server; Captives 2.0 `Captives.cs` `Ahead`)*:
+
+```csharp
+new Thread(() =>
+{
+    foreach (var type in AccessTools.GetTypesFromAssembly(typeof(MyMod).Assembly))
+    {
+        if (type.ContainsGenericParameters) continue;
+        foreach (var m in type.GetMethods(AccessTools.allDeclared))
+            try
+            {
+                Prepare(m);                                   // ours
+                if (m.GetMethodBody() != null)                // and what it calls: the interop wrappers
+                    foreach (var x in PatchProcessor.ReadMethodBody(m)) Prepare(x.Value as MethodBase);
+            }
+            catch { }
+    }
+}) { IsBackground = true, Priority = ThreadPriority.BelowNormal }.Start();
+```
+
+`Prepare` skips abstract methods and open generics and calls `RuntimeHelpers.PrepareMethod(m.MethodHandle, typeHandles)`, where `typeHandles` are the generic arguments of the type and the method. It runs nothing, so it is safe before the game has started.
 
 ## Load time
 

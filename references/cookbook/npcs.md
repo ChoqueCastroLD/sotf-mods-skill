@@ -1,26 +1,90 @@
 # NPCs and actors
 
-Read when: you control or puppeteer actors, dress or arm cannibals, use Kelvin and Virginia's give bag or the tactipad, or hide, hit or ragdoll actor bodies.
+Read when: you control or puppeteer actors, make them walk with the game's path finding, change whose side they fight on, dress or arm cannibals, use Kelvin and Virginia's give bag or the tactipad, or hide, hit or ragdoll actor bodies.
 
-Sections: [AI (Vail)](#ai-vail) · [NPC armour and held weapons](#npc-armour-and-held-weapons) · [Kelvin, Virginia, grab bags and the tactipad](#kelvin-virginia-grab-bags-and-the-tactipad) · [Actors: hiding bodies, hitboxes and ragdolls](#actors-hiding-bodies-hitboxes-and-ragdolls)
+Sections: [AI (Vail)](#ai-vail) · [Walking with the game's path finding](#walking-with-the-games-path-finding) · [Sides and the fighting mind](#sides-and-the-fighting-mind) · [Keeping an actor where you want it](#keeping-an-actor-where-you-want-it) · [Other mods and your actors](#other-mods-and-your-actors) · [A new native creature](#a-new-native-creature) · [NPC armour and held weapons](#npc-armour-and-held-weapons) · [Kelvin, Virginia, grab bags and the tactipad](#kelvin-virginia-grab-bags-and-the-tactipad) · [Actors: hiding bodies, hitboxes and ragdolls](#actors-hiding-bodies-hitboxes-and-ragdolls)
 
 ## AI (Vail)
 
-- Take control of an actor: prefix `VailActor.ChooseNextAction` → `__result = false; return false`. Before that: `InterruptCurrentAction`, `ClearActiveAction`, `SetCurrentState(State.World, false)`, `RemoveActorFromFamily`, `_alwaysRelevant = true` (or it despawns when far).
-- With the brain off, `SetupMoveToWorld/Target` barely moves. Puppeteer it: `_goalRotation = LookRotation(dir)` + `Animator.SetFloat("Speed", 0.5 | 1)`; root motion moves it and it vaults small obstacles.
+- **Take control of an actor**: the same prefix on three methods, skipping the original for your actors *(tested: SP, host + client, dedicated server; Captives 2.0, Joyride 1.0.14)*:
+  - `VailActor.ChooseNextAction` (`__result = false; return false`): what the players' build calls.
+  - `VailControllerBase.Run(VailActor vailActor, ...)` (same): **the dedicated server's build has `ChooseNextAction` inlined into `VailActor.Tick`**, so the hook above never fires there and the NPC walks off by itself. There the tick calls `Run`; in the players' build nobody calls it. Hook both.
+  - `VailActor.PerformAction` (`return false`): actions also start without a choice (the next step of a sequence, a reaction to a hit).
+  - Once, when you take it: `InterruptCurrentAction(InterruptReason.Unknown)`, `ClearActiveAction()`, `SetCurrentState(State.World, false)`, `VailWorldSimulation.RemoveActorFromFamily(ws)`, `ws._alwaysRelevant = true` (or it despawns when far).
+- With the brain off, `SetupMoveToWorld/Target` barely moves. For anything beyond a few metres run the game's own walk ([below](#walking-with-the-games-path-finding)). For the last steps, and for places its map doesn't cover (a player's house, a boat), puppeteer it: `_goalRotation = LookRotation(dir)` + `Animator.SetFloat("Speed", 0.35 walk | 0.55 trot | 0.85 run)`; root motion moves it and it vaults small obstacles.
+- **Turning on the spot**: outside its own actions the game resets `_goalRotation` every frame, and most bodies never turn while standing. Set it every frame and turn the body yourself: `var m = actor._moveState; m.AddYaw(Mathf.Clamp(Mathf.DeltaAngle(m.Yaw(), wanted) * 5, -190, 190) * Time.deltaTime)`.
+- Animator parameters differ per body (women, muddies, giants): read `animator.parameters` once per body into a dictionary and set only what exists. A missing one logs a warning on every call.
+- `_jumpMinHeight = 50` stops an actor from vaulting (0.15 is the game's value): with a pose bool on in front of a wall it jumps up and down for ever.
 - Poses by bool: `Sit`, `Pray`, `IdleFidget`, `CatchBreath`, `InvestigateBush`, `EatFood`, `Attack` + `AttackType`. Clearing the bool doesn't cut the clip: `CrossFadeInFixedTime("idleAggressive", 0.3f, 0)`.
-- Health: `DamageActor(d, preventDeath)` (negative heals; `preventDeath: true` never kills), `GetHealth()`, `ForceDeath()`. State: `GetState()._id == State.Stunned._id`. Status: `HasStatusEffect(StatusEffectType.Stun | KnockDown | Electrocute)`.
+- Health: `DamageActor(d, preventDeath)` (negative heals; `preventDeath: true` never kills; after `DamageActor(500, false)` the actor counts as dead only a moment later), `GetHealth()`, `ForceDeath()`. Every hit the host receives ends in `VailActor.DamageActor(ref float damage, ...)`: a prefix there is the one place to scale or stop the harm an actor takes. State: `GetState()._id == State.Stunned._id`. Status: `HasStatusEffect(StatusEffectType.X)`, `StatusEffectCount`, `RemoveStatusEffect`; `StatusEffectType` = Unknown 0, Burning 1, Electrocute 2, Stun 3, KnockBack 4, KnockDown 5, Drown 6, Injured 7, Cold 8, Bleeding 9, Dragged 10, Poisoned 11, SkunkSpray 12. Muddies' claws stack poison on whoever they hit, and it runs on for a minute after the fight.
 - `ClassId`: Cannibal 1, Creepy 2. Night spawns creepies that attack nearby actors.
-- Kelvin/Virginia pick targets through `VailActor.IsValidStimuli(IStimuli)` (~2 calls/s); a postfix returning false for your actors makes them ignore them.
+- **Make others ignore an actor** (Kelvin, Virginia, cannibals): switch off what they see, the body's own stimulus: `actor._actorStimuli.enabled = false`, or `SetValid(false)` for a while. Nobody targets it any more and it costs nothing. The game never touches `_isValid` itself, so put it back before the body returns to the pool.
+- **Don't hook `VailActor.IsValidStimuli(IStimuli)`** for that: every actor asks it about every stimulus. Measured: ~7 calls per frame in a calm village and 12,000 per second with a dozen wild cannibals around.
 - Head look without patches: rotate the head bone (`C1:C_head0_SC`) in `GlobalEvents.OnLateUpdate`. Hand bone `C1:R_hand00_SC`.
 - GPS: `GpsWorldActorLocators` / `SetActorGpsLocator(worldSimActor, true, iconIndex)`; icons in `GPSLocatorIcons._iconDataList`.
 - GPS icons on every actor of a type, with your own icon set *(from Toni Macaroni's mods, not tested in game)*: ship a `GPSLocatorIcons` asset in a bundle (`LoadAsset("...").Cast<GPSLocatorIcons>()`, `HideAndDontSave`), and on `BeforeLoadSave` add a `Sons.Gameplay.GPS.GPSLocator` to each cannibal and creepy pool prefab ([08](../08-performance.md#pattern-change-the-prefab-not-every-instance)) with `_isActive`, `_pointOfInterestName`, `_locatorIcons`, `_currentLocatorIconId`, `_uiStyle = GPSLocator.Style.IconOnly`, `_iconScale`, `_pulseIcon`, `_deactivateTrackerOnDisable = true`, `_initialized = false`. To apply new settings to live actors, set the fields and toggle `enabled` off and on.
-- Rewrite an actor type's behaviour through its AI data (Virginia's combat) *(from Toni Macaroni's mods, not tested in game)*: `ActorTools.GetPrefab(type)._controller.GetStateSet(State.Combat)` returns a `StateSet` whose `_groupsList` (Il2Cpp `List<GroupListItem>`, each with `.Name` and `._group`) holds the behaviour groups ("Point At Enemies", "Flee From Enemies", "Hide Behind Player", " Back Away" with a leading space...). Assign a new filtered list to `_groupsList`, then **call `stateSet.CacheRuntimeGroupList(true)`**. Per group: `_cooldownMin` / `_cooldownMax`, and `_conditionSet._conditions` (an empty Il2Cpp list drops a precondition). Keep the original list to restore. Edits on the prefab's controller apply to every copy; AI runs on the host, so this is a host-side change.
+- Rewrite an actor type's behaviour through its AI data (Virginia's combat) *(from Toni Macaroni's mods, not tested in game)*: `ActorTools.GetPrefab(type)._controller.GetStateSet(State.Combat)` returns a `StateSet` whose `_groupsList` (Il2Cpp `List<GroupListItem>`, each with `.Name` and `._group`) holds the behaviour groups ("Point At Enemies", "Flee From Enemies", "Hide Behind Player", " Back Away" with a leading space...). Assign a new filtered list to `_groupsList`, then **call `stateSet.CacheRuntimeGroupList(true)`**. Per group: `_cooldownMin` / `_cooldownMax`, and `_conditionSet._conditions` (an empty Il2Cpp list drops a precondition). Keep the original list to restore. Edits on the prefab's controller apply to every copy; AI runs on the host, so this is a host-side change. Changing one actor instead of the whole type: [below](#sides-and-the-fighting-mind) *(tested)*.
 - Stop an actor type from spawning: prefix `VailWorldSimulation.SpawnActor(VailActor prefab)`, null-check `prefab`, return false for `prefab.TypeId == VailActorTypeId.John2` (or your type). Spiders: prefix `PickUp.CheckSpiderChance` (false), and set `SpiderWeb._spiderSpawnChance = 0` in `SpiderWeb.OnEnable` *(from Toni Macaroni's mods, not tested in game)*, re-verify the targets.
 - Turn or place an actor instantly: `A.SetPositionAndRotation(pos, rot, true)`. Setting `transform.rotation` alone is overwritten by the actor on the next frame.
-- Regular women: their animator controller name starts with `FemaleCannibal` and has `Sit` but no `Limping` (men and muddy women have both). `VailActor._isFemale`. The biggest bodies (heavy, fat women) have neither; `FatFemale` also has no armour system.
+- Regular women: their animator controller name starts with `FemaleCannibal` and has `Sit` but no `Limping` (men and muddy women have both). `VailActor._isFemale`. The biggest bodies (heavy, fat women) have neither; `FatFemale` also has no armour system. Every cannibal body carries **all** the outfits of its kind, switched off: turning child renderers on and off is enough to change its clothes.
 - **Activation and culling** (names from the interop, logic not verified): the host's `VailWorldSimulation` keeps a `WorldSimActor` for every actor and decides which become real `VailActor`s. `UpdateRelevantSpawnZones(List<PlayerLocation.ViewerInfo>)` takes every player's view; `CheckShouldActivate(...)` with `WorldSimActor.IsRelevant` / `IsRelevantToAny` (`_relevantDistance`) and `VailActorManager.AtMaxActiveForType` pick what to activate (`ConvertToVailActor`); `DeactivateActors(List<VailActor>)` / `VailActorManager.DeactivateOrDestroyActors()` → `VailActor.Deactivate(destroyWorldActor)` turn them back (`ConvertFromVailActor`). Guests only mirror it: `VailActorNetworked.SendActivateEvent` → `OnActivateClient(ActivateVailActor)` → `VailActor.NetworkActivateClient(bool)`. `WorldSimActor._alwaysRelevant = true` keeps an actor out of the distance cull (verified for captives that follow a player far away). A guest-only mod cannot keep an actor alive or take its Bolt control: both are host decisions (`BoltEntity.AssignControl(connection)` on the host).
 - Voices: `event:/mutants/mutant_jack/regular_male_01/regular_male_01_<idle_calm|feeding_on_meat|idle_praying|dying_to_recover|melee_attack|freakout>`.
+
+## Walking with the game's path finding
+
+*(Tested: SP, host + client, dedicated server; Captives 2.0 `Native.cs`, `Moves.cs`.)* The game's AI is data: `actor._controller._stateSets → _groupsList → ._group._thoughts → GetSequence()` gives `MaeSequence`s, and the one named `WalkTo` holds a single `MoveTo` action. Copy it, set your own pace and stop distance, and start it on an actor whose brain you hold:
+
+```csharp
+// once per pace and stop distance; bodies without a WalkTo: take it from _actorPools.GetPrefab(VailActorTypeId.Carl)
+var seq = Object.Instantiate(walkTo);            // keep it in a static list, HideAndDontSave
+var m = seq._actions[0].Cast<MoveTo>();
+var speeds = new SpeedRangeSet { _threshold = 0.75f, _lastEvalDistance = -1 };
+foreach (var (from, v) in new[] { (0f, 0.35f), (3f, 0.55f), (6f, 0.85f) })   // slower as it gets closer
+{ var r = SpeedRangeSet.Convert(v)._ranges[0]; r._distance = from; speeds.Add(r); }
+m._speeds = speeds; m._minDistance = 1; m._maxDistance = 1.5f; m._maxPathEndDistance = 4; m._stopIgnoreY = true;
+
+// the goal: an object of yours (created inactive, _isValid = true, _positionType = Transform, then activated)
+Stimuli.Unregister(goal);                        // GuardPointStimuli: so that wild ones never pick it
+goal.transform.position = point;
+actor.SetActiveStimuli(goal.Cast<IStimuli>());
+actor.SetActiveAction(seq);
+var mine = actor._activeActionInstance?.Pointer; // still walking while the actor's active action has this pointer
+```
+
+- Stop: `InterruptCurrentAction(InterruptReason.Unknown); ClearActiveAction()`. The walk sets the pace once when it starts: to change it, end it and start another copy. Moving the goal object while it walks works (do it when the target moved more than ~0.6 m).
+- Your own walk goes through `SetActiveAction`, so the `PerformAction` hook above does not stop it.
+- **Is there a way?** `AstarPath.active.GetNearest(p, nn)` with `nn = NNConstraint.Default; nn.graphMask = actor.GetNavGraphMask()`. Two points are connected when `node.Area` is the same; `nn.constrainArea = true; nn.area = part` gives the nearest point of that part. Ledges, roofs and islands are parts of their own.
+- **Stuck check** every 3 s: compare the path left (`_pathNodes` from `_pathIndex` on), not the straight distance, or a detour around a lake counts as stuck. Not closer and not moved: walk straight for 2 s, then around the obstacle.
+- Follow a player into places off the map by walking along their footsteps (a point every metre), and put followers in rows behind them, not all on one spot.
+- Your own buildings: add a `Pathfinding.NavmeshCut` (rectangle, `useRotationAndScale`) on the host so that actors walk around them.
+- Actors far from every player hardly move (their animation is culled): never wait for one to arrive somewhere out of sight. Move its record instead ([below](#keeping-an-actor-where-you-want-it)).
+
+## Sides and the fighting mind
+
+*(Tested: SP, host + client, dedicated server; Captives 2.0 `Native.cs`, `Battle.cs`.)* Whom an actor attacks depends on two things: the kind of stimulus its body carries (`_actorStimuli`) and its lists of friends and enemies (`_stimuliGroups`, a `StimuliGroupList` with `Groups/Enemy`, `Groups/Friend`, `Groups/Prey`, `Groups/Food`, each a list of stimulus type names).
+
+- **Nobody's enemy**: disable the body's stimulus (above). **On your side**: give it another one, a child object with a `TimmyStimuli` (a type nobody uses on the island; `_parentActor`, `_isValid = true`, `_visibleRangeMultiplier = 1`, copy `_positionType` and the illumination fields from the old one) set as `actor._actorStimuli`, plus a `StimuliGroupList` of your own: enemies `Cannibal`, `Muddy`, `Creepy`; friends `Player`, `Robby`, `Virginia`, `Timmy`. Then add `"Timmy"` to `Groups/Enemy` on the cannibals' prefabs (`_actorPools.GetPrefab(VailActorTypeId.Carl)`, `Fingers`), or they never fight back. After every change: `list._cacheDirty = true; list.CacheTypes();`.
+- **Let the game fight for you**: allow the brain again and give the actor an edited copy of its own `VailController`: `Object.Instantiate(actor._controller)`, remove the groups you don't want by name (fleeing, climbing, eating the dead, breaking structures, calling others), `stateSet.CacheRuntimeGroupList(true)`, `actor._controller = copy`. One copy per original controller, never edit the shared asset. Then animator bool `InCombat` and `SetCurrentState(State.Combat, false)`. It runs in, combos, dodges and blocks like any cannibal.
+- Sometimes that mind just stands there (a body of another tribe, a foe it has no path to): after 2.5 s without an active action, fight by hand for a while (`AttackType` 2-3, `Attack`, `DamageActor` 0.45 s later).
+- **Courage**: stats decide between circling and attacking. `actor._statsManager._statsManager._stats`, by type name `AngerStat`, `MoraleStat`, `EnergyStat`, `FearStat` → `SetCurrentValue(v)`; set them again every ~2 s in a fight. How hard it hits: `_gameSettingsDamageMultiplier`.
+- `_useNearbyInfluences = false` outside fights: cannibals work each other up (anger and fear spread to neighbours), and a camp full of them raged all day and cost far more than calm ones.
+- **Friendly fire**: prefix `Sons.Gameplay.MeleeWeapon.OnTriggerEnter(Collider other)` and return false when `__instance._ownerActor` and what it hit are on the same side. It runs on the machine that owns the swing: patch it everywhere.
+- Cannibals drag a dying friend out of a fight: disable the `RescueDragStimuli` on `actor._dyingObject` of the ones you hold.
+- **Undo everything** when the body is let go or goes back to the pool (stimulus, groups, controller, multiplier, influences): the next wild cannibal gets the same body.
+
+## Keeping an actor where you want it
+
+- **The world simulation has its own plans.** Out of sight it sends its cannibals on errands (home, to a camp). For yours, twice a second: `ws._moveToDest = WorldSimActor.MoveToDest.None` and `ws.SetPosition(p)` when it is more than 2 m off. `ws._keepAboveTerrain = false`, or anything under an overhang or in a cave is put on top of the hill.
+- **Caves and bunkers**: `ws.SetAreaMask(area)` and, on the live actor, `SetNavGraphMask(VailWorldSimulation.Instance().GetNavGraphMaskForArea(area, false))`. A player's own area is `Sons.Areas.CaveEntranceManager.CurrentAreaMask` (each client has to tell the host).
+- **It may refuse to bring one back** next to a player's base. After ~3 s in range without a body: `VailWorldSimulation.Instance().ConvertToRealActor(ws, out _, null, false, false)`.
+- **Room for more**: held actors count towards how many the game keeps active. Raise `_actorPools._maxCannibals` / `_maxMuddies` / `_maxCreepies` by the number you hold (keep the originals), or the island gets emptier with every captive.
+- **Beds and seats**: `EnableController(false)`, then `SetPositionAndRotation(at, turn, true)` + `_moveState.ClearFalling()` every `LateUpdate` (a server has no late update: do it in the tick there). `_visualRoot.localPosition = default` each frame, or the ground alignment pulls a sleeper down to the floor under the bed.
+- **Traps** leave them alone: prefix `BaseTrapController.OnTrapTriggered`. **Never** hook `BaseTrapController.IgnoreActor`: its code is shared with hundreds of other methods ([05](../05-il2cpp-gotchas.md#merged-functions)).
+- Lookups: `actor.GetWorldSimActor()` instead of `FindWorldActor(id)` (a search through everything on the island), `VailActorManager.FindActiveActor(type)` is cheap, `GetActiveActors()` is not ([08](../08-performance.md#measured-costs-redloader-086-a-normal-save)).
+
+## Other mods and your actors
+
+Mods with their own soldiers or turrets look for cannibals by class and shoot yours. Offer a tiny public static API that needs no reference to call (Captives: `Captives.Api.IsOurs(VailActor)`, `IsThrall`, `IsDown`, `NameOf`) and look it up on the other side with `AccessTools.Method("Captives.Api:IsOurs")?.CreateDelegate<Func<VailActor, bool>>()`; null means the mod isn't there.
 
 ## A new native creature
 

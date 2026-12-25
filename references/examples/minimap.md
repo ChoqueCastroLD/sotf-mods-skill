@@ -1,12 +1,12 @@
 # Minimap
 
-Listed as **Modern Minimap**. A low-poly 3D minimap in the bottom-left corner that turns with the view and shows up when it helps (20 m travelled within 5 s, gliding or driving, a waypoint set, new ground found, a key tap). The pause menu becomes a full-screen map: a list of everything on it down the left (hide, highlight or target per item or per group), team markers with a name, colour and GPS icon, buttons for what the minimap shows, and a MAP button that hands it to a gamepad. A fog of war lifts as players explore; it is saved with the world and shared in multiplayer. Terrain, sea, lakes, every standing tree and what players built are drawn as simple meshes, with the game's own GPS icons on top.
+Listed as **Modern UI** (Modern Minimap up to 1.4). A low-poly 3D minimap in the bottom-left corner that turns with the view and shows up when it helps (20 m travelled within 5 s, gliding or driving, a waypoint set, new ground found, a key tap). The pause menu becomes a full-screen map: a list of everything on it down the left (hide, highlight or target per item or per group), team markers with a name, colour and GPS icon, buttons for what the minimap shows, and a MAP button that hands it to a gamepad. A fog of war lifts as players explore; it is saved with the world and shared in multiplayer. Terrain, sea, lakes, every standing tree and what players built are drawn as simple meshes, with the game's own GPS icons on top. Since 2.0 it also restyles the title screens, pop-ups, pause menu and loading screen ([how](../cookbook/ui-localization.md#restyling-the-games-own-menus)); this page covers the maps.
 
-**Repo** [ChoqueCastroLD/sotf-minimap](https://github.com/ChoqueCastroLD/sotf-minimap) · **Version** 1.4.2 · **Multiplayer** every player needs it; explored ground and waypoints are shared. Also works in single player.
+**Repo** [ChoqueCastroLD/sotf-minimap](https://github.com/ChoqueCastroLD/sotf-minimap) · **Version** 2.2.0 · **Multiplayer** every player needs it; explored ground and waypoints are shared. Also works in single player.
 
 ## Contents
 
-[Files](#files) · [Rendering](#rendering) · [World](#world) · [Fog](#fog) · [UI](#ui) · [Network](#network) · [Reusable lessons](#reusable-lessons)
+[Files](#files) · [Rendering](#rendering) · [World](#world) · [Fog](#fog) · [UI](#ui) · [Areas from other mods](#areas-from-other-mods) · [Network](#network) · [Reusable lessons](#reusable-lessons)
 
 ## Files
 
@@ -26,6 +26,8 @@ Listed as **Modern Minimap**. A low-poly 3D minimap in the bottom-left corner th
 - [`BlueprintList.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/BlueprintList.cs): the optional hiding of the game's blueprint "Gather X n/m" list (`HudGui.DisplayRequiredCollectionCountForItems`).
 - [`Gfx.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Gfx.cs), [`Lang.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Lang.cs): procedural sprites (rounded panels, arrow, pin, SDF icons) and the hint in 16 languages.
 - [`Marks.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Marks.cs): the game's GPS marks (caves, vehicles, companions, places) as icons with stable keys.
+- [`Zones.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Zones.cs): `Minimap.Api` and the areas other mods show on both maps.
+- [`Title.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Title.cs), [`Screens.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Screens.cs), [`Options.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Options.cs), [`Saves.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Saves.cs), [`Host.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Host.cs), [`Join.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Join.cs), [`Modal.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Modal.cs), [`PauseBar.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/PauseBar.cs), [`Loading.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Loading.cs): the restyled menus.
 - [`Ui.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Ui.cs): a tiny pointer and gamepad layer for the pause map: hit tests, a focus frame moved by direction, tooltips, shaded text.
 - [`Legend.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Legend.cs), [`Places.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Places.cs), [`Editor.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Editor.cs): the list on the full map, team markers (host-kept, saved, synced) and the marker card with typed names.
 
@@ -58,6 +60,13 @@ Listed as **Modern Minimap**. A low-poly 3D minimap in the bottom-left corner th
 | **UI** · Gamepad on a custom panel | [`FullMap.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/FullMap.cs) `FullMap.PauseButton`, `FullMap.Pad`; [`Ui.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Ui.cs) `Ui.Step`, `Ui.NavStep` | A MAP button cloned from the pause menu's own (localisation components destroyed, new `onClick`) hands the pad to the map: `EventSystem.sendNavigationEvents = false` while it has it, and a Harmony prefix on `PauseMenu.OnBack` swallows B so it steps back inside the map instead of closing the menu. Focus moves to the nearest target in the pushed direction (distance along plus 2.5 × sideways), with key-repeat timing. |
 | **UI** · Typing into your own field | [`Editor.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Editor.cs) `Editor.Hook`, `Editor.Tick` | `Keyboard.current.add_onTextInput((Il2CppSystem.Action<char>)…)` queues characters while the field is active; the map's own keys are skipped meanwhile. |
 
+## Areas from other mods
+
+| Technique | Where | How it works |
+|---|---|---|
+| **API** · Called without a reference | [`Zones.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Zones.cs) `Api.Zone`, `Api.Unzone` | A `public static class Minimap.Api` with plain types: `Zone(key, name, x, z, radius, colour)` draws or changes an area, `Unzone(key)` removes it. Callers find it by name (`AccessTools.TypeByName("Minimap.Api")`) and make a delegate. Nothing happens without the mod. It draws on this machine only: call it on every player's. |
+| **API** · Drawn on the ground | [`Zones.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/Zones.cs) `Zones.Get`, `Zones.Put` | One mesh for all areas: rings laid over the terrain height with a light tint and a border whose width is rebuilt per zoom step, so it stays the same on screen. Each area is also a mark, so the legend can hide, highlight or target it. |
+
 ## Network
 
 | Technique | Where | How it works |
@@ -69,6 +78,7 @@ Listed as **Modern Minimap**. A low-poly 3D minimap in the bottom-left corner th
 - **Give `CommandBuffer.SetViewProjectionMatrices` the raw projection.** It converts to the GPU matrix itself; passing `GL.GetGPUProjectionMatrix` flipped the image and reversed the depth test.
 - **Measure colours on screen.** The `ClearRenderTarget` colour had to be the same linear value as the vertex colours, not `.gamma`; a pixel sample of a screenshot settled it.
 - **Each Unity struct method is a native call under Il2CppInterop.** `Vector3.Cross`, `normalized`, `Color.linear`, even `Mathf.Clamp01` cost 0.1–0.6 µs each. Plain float maths cut a chunk build from about 3 ms to 0.3 ms ([08](../08-performance.md)).
+- **A layout is only right once it has been shown.** The tabs of the pause bar lay on top of each other the first time: their widths were measured while the panel was still inactive. Lay out again on the first frame it is active ([`PauseBar.cs`](https://github.com/ChoqueCastroLD/sotf-minimap/blob/master/PauseBar.cs) `_fresh`).
 - **Wait for the game to tell you.** Trees and buildings are read once; after that only the game's own events change the map, so there is no polling.
 - **UI colours blend in linear space.** Low-alpha white on a dark panel looks far brighter than its number; hover and field fills ended up at alpha 0.02–0.07. A TMP material with `UNDERLAY_ON` makes text readable over any ground without plates.
 - **Load and draw in pieces.** Ground chunks are built nearest first, within 2 ms a frame, and freed far away; the map repaints only when the view moved or something changed.

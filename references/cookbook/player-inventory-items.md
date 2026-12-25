@@ -14,7 +14,7 @@ Sections: [Player](#player) · [Inventory](#inventory) · [Items](#items)
 | `IsInInventory`, `IsInMidAction`, `CurrentView` | |
 | `Transform`, `GameObject`, `MainCamTr`, `Animator` | |
 | `Inventory` | `TheForest.Items.Inventory.PlayerInventory` |
-| `Vitals` | `SetHealth(f)`, `SetStamina(f)`, `SetFullHealth()`, `SetFullness(...)`, `SetHydration(...)` |
+| `Vitals` | `GetFullness()`, `GetHydration()`, `SetHealth(f)`, `SetStamina(f)`, `SetFullHealth()`, `SetFullness(...)`, `SetHydration(...)` |
 | `FpCharacter` | `SetWalkSpeed(f)`, `SetRunSpeed(f)`, `SetSuperJump(f)`, `SetIsInMidAction(bool)` |
 | `RobbyInteraction` | the player's tactipad (`PlayerRobbyInteraction`) |
 | `Stats.IsRecoveringFromAction` | true for a moment on **every melee swing**, not only while getting up after a knockdown. Never read it alone as "the player is down"; count it only while the player was already down |
@@ -41,6 +41,9 @@ TryEquip(int id, bool pickedUp, bool memorize, bool forceFirstLook); StashRightH
 
 Common calls: `AddItem(id, n, true, false, null)`, `RemoveItem(id, n, false, false, false, null, false)`, `AmountOf(id, false, false)`.
 
+- **`RemoveItem(id, n)` keeps the one in the hand** when you ask for more than the bag holds: compare `AmountOf(id, true, false)` before and after, and call it again for the rest.
+- A solafite-plated weapon is an `ItemInstance` with a module: read `ii.TryGetModule<ItemPlatingItemInstanceModule>(out var p) && p.IsPlated`; give one back with `ii.GetOrAddModule<ItemPlatingItemInstanceModule>(out var m); m.SetIsPlated(true)` as the last argument of `AddItem`.
+- Things carried on the shoulder (logs, stones, a body) are not in the hands: `inv.HeldOnlyItemController`.
 - Owned items: `Inventory._itemInstanceManager._itemsMap` (keys = item ids). Items from other mods show up too.
 - `AmountOf(id, includeEquipped: false, ...)` counts only what is not in your hands. Stones carried in the arms (640) count in `AmountOf` but are not in `_itemInstanceManager`.
 - Inventory full: `DropFakeItem(id, n)` drops the overflow as a pickup.

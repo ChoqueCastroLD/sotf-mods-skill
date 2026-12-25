@@ -111,7 +111,7 @@ InputSystem.QueueStateEvent(Mouse.current, new MouseState());
 
 - **Bring the game window to the foreground first** (`SetForegroundWindow` from user32 on the game's window; Windows ignores it when the calling shell is not in the foreground, and then mouse and keys go nowhere. What works: `$s = New-Object -ComObject WScript.Shell; $s.SendKeys('%'); $s.AppActivate($gamePid)`), or make input work unfocused: `InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus` and re-enable devices (`InputSystem.EnableDevice`). Without that a background game ignores queued input.
 - Mouse deltas: `new MouseState { delta = new Vector2(dx, dy) }` per frame.
-- Keyboard: plain keyboard state events were not picked up; `Live.KeySet` writes the key bit directly into a `StateEvent` of `Keyboard.current`. Typed text: `InputSystem.QueueTextEvent(Keyboard.current, c)`. As a last resort, OS-level `keybd_event` with the key's scan code (focused window only).
+- Keyboard: plain keyboard state events (`QueueStateEvent` with a `KeyboardState`) are not picked up; `Live.KeySet` writes the key bit directly into a `StateEvent` of `Keyboard.current`. The same event built by hand works in a game on a hidden desktop that never has focus (`IgnoreFocus` as above). The interop's `sizeof(InputEvent)` says 24, but the data (`KEYS`, then one bit per key) starts at byte 20. Typed text: `InputSystem.QueueTextEvent(Keyboard.current, c)`. As a last resort, OS-level `keybd_event` with the key's scan code (focused window only).
 - UI buttons: invoke them directly (`button.onClick.Invoke()`); `Live.Click("Label")` finds a button by its TextMeshPro label.
 - Hover without a real mouse: `InputState.Change(Mouse.current.position, new Vector2(x, y))` moves the Input System pointer; the UI's `OnPointerEnter` and your own `RectangleContainsScreenPoint` checks both follow it.
 
@@ -145,8 +145,15 @@ You need a host and a client. Options, from easiest:
 
 1. **Host only, automated**: start hosting from code by clicking the menu: `MultiplayerButton` → `HostButton` → `ContinueButton` → `SavedSlot.OnButton()` → `StartHostButton` → `StartGameButton` (`onClick.Invoke()`, ~5 s between steps). Tests the host path only.
 2. **A second PC or a second Steam account** joining normally. The most realistic.
-3. **Two copies of the game on one PC** (advanced): a hard-linked copy of the game folder runs as the client in `-batchmode` with `-logFile <path>` (`-nographics` crashes on world load), the host starts first through Steam. Because both copies use the same Steam account, this needs a test-only mod that connects Bolt over plain UDP and accepts the duplicated SteamID; the stock game won't do it. Two instances need a lot of VRAM: lower `QualitySettings.globalTextureMipmapLimit` (e.g. 3) on both before loading the world, Ultra Low graphics.
+3. **Two copies of the game on one PC** (advanced; how most of our mods were tested). Because both copies use the same Steam account, this needs a test-only mod that connects Bolt over plain UDP and accepts the duplicated SteamID; the stock game won't do it.
+   - A copy of the game folder made of **hard links** takes no disk space, so host and guest can each have their own, with their own `Mods`. **Never edit a file in place there** (settings, a log, a dll): the original changes with it. Delete the link first, then write a new file.
+   - Run both in small windows on a [hidden desktop](#screenshots). Unlike a `-batchmode` guest they render, so the guest can equip, aim, open menus and be photographed, and nobody sees a window. With `-batchmode` add `-logFile <path>`; `-nographics` crashes on world load.
+   - Host first; start the guest when the host is in the world, never both at once. Memory is the limit: each copy takes 5-6 GB while loading, so wait until that much is free. Two instances also need a lot of VRAM: `QualitySettings.globalTextureMipmapLimit = 3` on both before loading the world, Ultra Low graphics.
 4. **Local dedicated server** (app 2465200 via SteamCMD): mods need `platform` `Universal`; join by IP ([07](07-multiplayer.md#dedicated-servers)).
+
+**Hooks on a dedicated server.** The server is a separate build of the game: a method you patch can be inlined there and the patch never runs, with no error ([06](06-reverse-engineering.md#native-method-bodies)). Let each patch log its first call once, run the feature on a real server and look for the lines that are missing.
+
+**Crowds.** Test the feature at its limits, not with one of each (40 captives, 4 colonies, everything built): time your own tick with a `Stopwatch` and compare the server's frame rate with and without the mod. That is where a check that is fine for one NPC shows its cost.
 
 Co-op test pitfalls:
 

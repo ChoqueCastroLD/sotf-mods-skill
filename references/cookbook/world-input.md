@@ -18,7 +18,7 @@ Sections: [World queries](#world-queries) · [Input](#input)
 - Bunker interiors only render after entering through the door.
 - **Waves**: the sea has real swell. `var h = new Crest.SampleHeightHelper(); h.Init(pos, minLength, false, null); h.Sample(out float height, out Vector3 normal)` gives the wave height and slope at a point (re-`Init` each time you sample a new point). A floating hull that uses the flat sea level (`WaterUtilities`) hovers above or sinks into the waves. Sample at the hull's centre and again ahead of the bow to lift the nose over a crest.
 - Objects that are not active (props switched off by distance, unused prefabs in the scene) are missed by `FindObjectsOfType`. Use `Resources.FindObjectsOfTypeAll<Transform>()` **once**, filtered by `gameObject.scene` (assets have no valid scene) and name, then cache ([08](../08-performance.md)).
-- Time: `VailWorldSimulation.TimeInHours`. Seasons are 5 days; `SeasonsManager.LockSeason(s)`, restore with `LockSeason(prev); UnlockSeason()`.
+- Time: `VailWorldSimulation.TimeInHours` (host only; on a client `Sons.Environment.TimeOfDayHolder.GetTimeOfDay()`). Seasons are 5 days; `SeasonsManager.LockSeason(s)`, restore with `LockSeason(prev); UnlockSeason()`.
 
 ## Input
 
@@ -26,6 +26,8 @@ Sections: [World queries](#world-queries) · [Input](#input)
 - Reading the game's own actions respects the player's rebinding. Prefer them over raw keys.
 - Default keys worth knowing: `Crouch` is **Left Ctrl** (not C), `Run` is Shift, `Jump` is Space, `Vertical`/`Horizontal` are W/S and A/D composites (read them with `ReadValue<float>()`).
 - Input states: `Sons.Input.InputSystem.GetState/SetState(InputState, bool)` (`Menu`, `Locked`, `StructureCrafting`, `Console`...).
+- **Is the player typing, reading or in a menu?** `InputSystem.InputMapping.@default.Take.enabled` is false while the chat, a menu, a dialog, the notepad or the backpack has the keys, and while the player stands in front of a blueprint (there `InputMapping.StructureCrafting` is on instead). One test for all of your own hotkeys and prompts.
+- **Opening the backpack takes time** (measured): the hand is emptied after ~0.06 s, the item lies on the mat from ~0.7 s, `LocalPlayer.IsInWorld` turns false only after ~1.4 s, and after closing it the old item is back in the hand ~0.6 s later. Code that asks "is the rope still in the hand?" needs a grace period for all of it.
 - Callbacks that take `InputAction.CallbackContext`: see [05](../05-il2cpp-gotchas.md#how-the-wrappers-behave) (Il2Cpp structs: `new`, never `default`).
 - Typed text: `Keyboard.current.add_onTextInput((Il2CppSystem.Action<char>)OnChar)`. Handle Backspace from the text event or `backspaceKey`, not both.
 - Hotkeys of your own (`KeybindConfigEntry.Notify`, [03](../03-sdk-api.md#config-and-settings-ui)): ignore the press while the console is open (`DebugConsole.Instance._showConsole`) and while `LocalPlayer._instance` is null *(from Toni Macaroni's mods, not tested in game)*.

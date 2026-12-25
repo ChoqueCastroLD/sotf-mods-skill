@@ -36,7 +36,7 @@ Everything here was verified in the running game or in the SDK source unless mar
 | Mod lifecycle, events, config and settings UI, saving, ItemTools, SUI, debug commands | [03-sdk-api](references/03-sdk-api.md) |
 | A gameplay recipe (player, items, crafting, structures, sound, VFX, world, input, UI, NPCs, vehicles, ids) | [04-game-api-cookbook](references/04-game-api-cookbook.md) → one file in `references/cookbook/` |
 | Casts, delegates, coroutines, injected classes, Harmony, crashes | [05-il2cpp-gotchas](references/05-il2cpp-gotchas.md) |
-| Find a game class or method; read other mods | [06-reverse-engineering](references/06-reverse-engineering.md), [`scripts/TypeDump`](scripts/TypeDump) |
+| Find a game class or method; who calls it, what it does; read other mods | [06-reverse-engineering](references/06-reverse-engineering.md), [`scripts/TypeDump`](scripts/TypeDump), [`scripts/callers.py`](scripts/callers.py) |
 | Multiplayer, packets, Bolt prefabs, MP saves, dedicated servers | [07-multiplayer](references/07-multiplayer.md), [`templates/Net.cs`](templates/Net.cs) |
 | Frame cost, hitches, load time | [08-performance](references/08-performance.md) |
 | Test loop, logs, live bridge, input simulation, MP tests, release checklist | [09-testing](references/09-testing.md), [`scripts/`](scripts) |
@@ -55,7 +55,8 @@ Everything here was verified in the running game or in the SDK source unless mar
 | `templates/README.template.md`, `CHANGELOG.template.md`, `gitignore.template` | player-facing docs, `.gitignore` |
 | `scripts/sotf-test.sh`, `winshot.ps1` | launch / wait / errors / shot / stop tagged test instances; window screenshot |
 | `scripts/TypeDump/` | dump types, members, fields and IL from interop or SDK dlls |
-| `scripts/live/` | dev-only hot-load bridge (`run.sh`) |
+| `scripts/live/` | dev-only hot-load bridge (`run.sh`); `SharedBodies.cs`: method addresses and patch targets that share their code |
+| `scripts/callers.py` | who calls a game method, from `GameAssembly.dll` (needs numpy) |
 | `scripts/publish-version.py`, `publish-new.py`, `listing.example.json` | upload a version; create a new listing |
 
 [GUIDE.md](GUIDE.md) is the same knowledge as one long walkthrough for human readers; agents should use the index and references instead.

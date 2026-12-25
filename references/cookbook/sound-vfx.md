@@ -28,6 +28,16 @@ loop.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT); loop.release();
 - Pause a loop instead of stopping it when it should resume (`instance.setPaused(!moving)`), and follow an object with `set3DAttributes(transform.To3DAttributes())`. To modulate a vanilla loop (pitch by progress), a prefix that replaces the method that drives it and returns false works *(from Toni Macaroni's mods, not tested in game)*.
 - **Ambient sounds placed in the world** (waterfalls, streams) are `SonsFMODEventEmitter` components in streamed scenes, e.g. under the root `WaterfallSounds` of scene `Site02StreamsAndLakes` (`SceneManager.GetSceneByName(...).GetRootGameObjects()`). Change the volume with `_baseVolume`, then `Stop(); Play();` if `IsPlaying()` so it takes effect. Scene and root names may change with game updates *(from Toni Macaroni's mods, not tested in game)*.
 - Custom audio files: `SoundTools.RegisterSound` ([03](../03-sdk-api.md#soundtools)).
+- **Sounds from bytes** (made in code, or embedded): `SoundTools.RegisterSound(id, byte[])` leaves out `MODE.OPENMEMORY` and ends up with an empty sound. Create it yourself *(tested; Captives 2.0 `Tones.cs`)*:
+
+```csharp
+var info = new CREATESOUNDEXINFO { cbsize = Marshal.SizeOf(typeof(CREATESOUNDEXINFO)), length = (uint)wav.Length };
+SoundTools.CoreSystem.Value.createSound(wav, MODE.OPENMEMORY | MODE.CREATESAMPLE | MODE._3D, ref info, out var sound);
+// play: getMasterChannelGroup, playSound(sound, group, true, out ch), setMode(_3D | _3D_WORLDRELATIVE | _3D_LINEARSQUAREROLLOFF),
+// SoundTools.SetPosition, set3DMinMaxDistance, setVolume(v * SoundTools.SfxVolume), setPaused(false)
+```
+
+  Synthesise the samples on a worker thread at the title screen (`System.MathF` only).
 - Engines: the golf cart's motor event is an electric hum with no rpm parameter (only `Motor_Load` and `GolfCart_Velocity` 0..1). For a combustion engine use the heavy cannibal's engine loop (`mutant_heavy_engine_idle_loop`, find its full path with `DumpAllEvents`); the outboard's own loop is `BoatEngine._idleEngineEvent`.
 - **Check loudness without ears**: `instance.getChannelGroup(out var g)` then `g.getAudibility(out var a)` gives the final audibility after distance and mixing. Compare it with a vanilla loop at the same distance. For a real check, record the PC output (WASAPI loopback, e.g. Python `soundcard`) and A/B your sound on and off against the game's ambience. Master-bus metering from a mod returned nothing. Timbre still needs a human ear.
 
@@ -51,7 +61,8 @@ loop.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT); loop.release();
 
 - `Application.onBeforeRender` is stripped. For objects that must follow the hand without jitter use `RenderPipelineManager.add_beginContextRendering(DelegateSupport.ConvertDelegate<Il2CppSystem.Action<ScriptableRenderContext, Il2CppSystem.Collections.Generic.List<Camera>>>(OnRender))` in try/catch, keep the delegate in a static, run once per frame (`Time.frameCount`), with a `GlobalEvents.OnLateUpdate` fallback.
 - Inventory/pickup item meshes use `Sons/Gui/SheenModel`: `_BaseColor` and `MaterialPropertyBlock` are ignored, only `_BaseColorMap` counts. Tint = `Graphics.Blit(src, rt, new Material(Shader.Find("UI/Default")) { color = c })` into an sRGB `RenderTexture`, then `SetTexture("_BaseColorMap", rt)`; cache per texture+color. `_albedoMultiplier` (default 0.01) is touchy: keep ≤ ×1.25.
-- Kill the pickup glint on a visual copy: `m.SetFloat("_range", 0)` after the model loads.
+- Kill the pickup glint on a visual copy: `m.SetFloat("_range", 0)` after the model loads, or before it wakes: instantiate the `ItemRenderable` under an inactive parent and set `_useSheenMaterial = false`.
+- **Read a mesh the game marks as not readable** (every model of the island): the graphics card has a copy. `var b = mesh.GetVertexBuffer(0)` (or `GetIndexBuffer()`), `var a = new Il2CppStructArray<byte>(b.count * b.stride)`, `b.InternalGetData(a.Cast<Il2CppSystem.Array>(), 0, 0, b.count, b.stride)`, `b.Release()`. Positions are `Float32`; normals, tangents and uvs often `Float16` (`mesh.GetVertexAttributeFormat/Offset`, `BitConverter.ToHalf`). Check `indexFormat` and `vertexBufferCount` first. It waits for the card: do a few per frame, once. *(Tested on ~40 meshes; Captives 2.0 `Shapes.Read`.)*
 - Other shaders take `material.SetColor("_BaseColor", c)`.
 - Offscreen HDRP render (icons): instantiate the pickup prefab under an inactive holder, `ItemRenderable._useSheenMaterial = false`, reparent active, wait for a `Renderer`. Camera: `CopyFrom(Camera.main)`, add `HDAdditionalCameraData` and copy it from the main camera, `clearColorMode = Color`, `cullingMask = 1 << 31` (model on layer 31), `targetTexture`, `enabled = false`, `Render()` over several frames, then `ReadPixels`.
 - Textures for the game's Lit materials: `_BaseColorMap`, `_NormalMap`, `_NormalScale`, `_Occlusion`; cache ids with `Shader.PropertyToID`. **Normal maps must be linear**: `new Texture2D(2, 2, TextureFormat.RGBA32, false, true)` + `LoadImage(bytes)`. `AssetLoaders.LoadTexture` gives an sRGB texture, fine for albedo only *(from Toni Macaroni's mods, not tested in game)*. Re-texturing every instance at once: change the prefab's `sharedMaterial` ([08](../08-performance.md#pattern-change-the-prefab-not-every-instance)).

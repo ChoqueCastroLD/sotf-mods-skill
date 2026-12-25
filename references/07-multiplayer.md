@@ -1,7 +1,7 @@
 # 07. Multiplayer
 
-Read when: making a feature work in co-op or on a dedicated server, sending custom packets, a packet or the state on join is lost or too big, networking a new object (Bolt prefab ids), a client is kicked on join or sees duplicates, or saving data in multiplayer.
-Sections: [Roles: single player, host, client, dedicated server](#roles-single-player-host-client-dedicated-server), [Design: host-authoritative](#design-host-authoritative), [Custom packets: `SonsSdk.Networking.Packets`](#custom-packets-sonssdknetworkingpackets), [Packet size, loss and bursts](#packet-size-loss-and-bursts), [Deterministic visuals](#deterministic-visuals), [Game events](#game-events), [Networked objects (Bolt entities)](#networked-objects-bolt-entities), [Timing differences you will hit](#timing-differences-you-will-hit), [Saves in multiplayer](#saves-in-multiplayer), [Remote players' hands](#remote-players-hands), [Dedicated servers](#dedicated-servers), [Testing multiplayer](#testing-multiplayer)
+Read when: making a feature work in co-op or on a dedicated server, sending custom packets, a packet or the state on join is lost or too big, networking a new object (Bolt prefab ids), a client is kicked on join or sees duplicates, knowing who a player is across sessions, adding chat commands for the server's owner, or saving data in multiplayer.
+Sections: [Roles: single player, host, client, dedicated server](#roles-single-player-host-client-dedicated-server), [Design: host-authoritative](#design-host-authoritative), [Custom packets: `SonsSdk.Networking.Packets`](#custom-packets-sonssdknetworkingpackets), [Packet size, loss and bursts](#packet-size-loss-and-bursts), [Deterministic visuals](#deterministic-visuals), [Game events](#game-events), [Who a player is](#who-a-player-is), [Chat commands](#chat-commands), [Networked objects (Bolt entities)](#networked-objects-bolt-entities), [Timing differences you will hit](#timing-differences-you-will-hit), [Saves in multiplayer](#saves-in-multiplayer), [Remote players' hands](#remote-players-hands), [Dedicated servers](#dedicated-servers), [Testing multiplayer](#testing-multiplayer)
 
 Sons of the Forest uses **Photon Bolt** (`bolt.dll`, `bolt.user.dll`, `Bolt.Unity.dll`, `udpkit.dll`).
 
@@ -75,6 +75,7 @@ A complete example with hello / state / request is in [`templates/Net.cs`](../te
 - `from` in `Read` is the sender's `BoltConnection` on the host, and `null` when the host is the source.
 - Map a connection to a player by comparing `entity.source?.ConnectionId` / `entity.controller?.ConnectionId` of each player's `BoltEntity` (see `PlayerOf` in the template).
 - `Packets.OnChatReceived` (host side, `Func<ChatEvent, bool>`): return true to swallow a chat message, e.g. for chat commands.
+- `Bolt.GlobalTargets`: Everyone 2, Others 4, OnlyServer 6, AllClients 8, OnlySelf 12.
 - `TryRelay<T>(packet, from)` reads a `BoltEntity` from the packet and forwards to a component implementing `Packets.IPacketReader`.
 
 ## Packet size, loss and bursts
@@ -98,7 +99,8 @@ Patterns ([`templates/Net.cs`](../templates/Net.cs) implements the first two, te
 2. **Hello with bounded retry.** The client sends a hello on join and again every ~2 s, at most ~5 times, until a complete version arrived; the same check runs again when a new version starts arriving and a part goes missing. No timer runs forever.
 3. **Requests that cost items get an id and an answer.** The client keeps `(id, items)` pending and resends the same id until the host answers; the host remembers recent ids per player and answers a repeat without applying it twice. Same for host-to-client grants ("add this item"): an id, an ack, a resend, and the client ignores ids it already got.
 4. **Absolute, not relative.** Send "printer 3 is now on page 5", not "next page": a lost or repeated message can't shift anything.
-5. **On-change broadcasts of one object** can be sent twice (now and ~0.3 s later) when a lost one would leave a client wrong until the next change.
+5. **A list that doesn't fit one packet**: sort it by id and let every packet say which range of ids it speaks for ("everything from 120 to 247 is this"). The client drops what is missing inside that range only, so a lost packet never makes the rest disappear, and there is no reassembly ([Captives](examples/captives.md#networking): about 24 bytes for each of 40 captives, 4 times a second, only when something changed).
+6. **On-change broadcasts of one object** can be sent twice (now and ~0.3 s later) when a lost one would leave a client wrong until the next change.
 
 **Testing loss.** A test-only mod that skips a share of packets shows whether the retries work: patch `SonsSdk.Networking.Packets.HandlePacket` (internal static) with a prefix that returns false at random. A prefix on `BoltConnection.PacketReceived` does **not** work: Harmony runs every prefix even after one returns false (that only skips the original), so the SDK's own prefix there still handles the packet. Use a harness to send requests and grants at 50-100 % loss and check the item counts on both sides.
 
@@ -118,6 +120,37 @@ done.Target = nodeEntity; done.Send();
 ```
 
 (`TryAddIngredient` called on a client does not send the last ingredient.) Event and state GUIDs are in `SonsSdk.Networking.BoltFactories`.
+
+A client **placing a blueprint** asks the host for it. `StructureCraftingSystem.PlaceStructureNode` called on a client makes a node that client owns: it looks right and can never be completed (and don't `BoltNetwork.Destroy` such a node). What the game sends:
+
+```csharp
+var ev = StructureCraftingNodeCreate.Create(GlobalTargets.OnlyServer);
+ev.PrefabId = recipe._structureNodePrefab.GetComponent<BoltEntity>().prefabId;
+ev.Position = pos; ev.Rotation = rot;
+ev.Send();   // the node comes back as an entity of the host a moment later
+```
+
+## Who a player is
+
+- **During a session**: `BoltEntity.networkId.PackedValue` of their body, the same on every machine. It changes when they rejoin.
+- **For good** (who owns this, who leads that): the Steam id. On the player's own machine `Steamworks.SteamUser.GetSteamID().m_SteamID`; every client tells the host once on joining (retry until the host's answer lists it), and the host sends everyone the list `player id ↔ Steam id ↔ name`. Save Steam ids, never Bolt ids. When somebody comes back under a new Bolt id, match what they own again by Steam id.
+- On the host: `Sons.Multiplayer.MultiplayerUtilities.GetConnectionFromSteamId(id)` and `GetEntityFromSteamId(id)`.
+- **Who may do what is checked on the host**, for every request, with the sender's own id (`from`), never with an id inside the packet.
+- Something that belongs to a player who isn't in the game: keep it, don't hand it to the nearest player.
+
+## Chat commands
+
+For things only the server's owner should do *(tested: dedicated server and player-hosted game)*:
+
+```csharp
+ServerCommands.RegisterCommand("colonies", PlayerRoles.Owner, x => { Reply(x.SteamId, List()); return ServerCommands.EExecutionResult.Success; });
+```
+
+- `SonsSdk.Networking.ServerCommands`; `x.SteamId`, `x.ArgsAsString()`. `PlayerRoles`: Unknown 0, Guest 1, Banned 2, Trusted 4, Admin 16, Owner 32. Owners of a dedicated server are listed in its `ownerswhitelist.txt`.
+- Answer one player: `NetUtils.SendChatMessage(body.networkId, text, null, connection)`, with the two lookups above.
+- **In a game hosted by a player the host is nobody to the chat** (Steam id 0, no role): prefix `ServerCommands.HandleChatEvent(ChatEvent ev, ref bool __result)` and treat `ev.RaisedBy == null` as the host.
+- The F1 console doesn't open in multiplayer without cheats, so a `[DebugCommand]` alone reaches nobody there. Offer both.
+- Anything that destroys something should ask for a second "yes" (`/removecolony 3 yes`).
 
 ## Networked objects (Bolt entities)
 
@@ -198,6 +231,7 @@ bool IsPrefab(GameObject root) => root.scene.name == "DontDestroyOnLoad" && !(ro
 - Host-only systems (growth timers, storage) sync on their own schedule (garden growth every 5 s); don't fight them from the client.
 
 - A player's Bolt id (`BoltEntity.networkId.PackedValue`) is the same on every peer, but **only for this session**. After a reload it points to nobody or to another player. Keep it in memory, never in `ICustomSaveable` data. World positions and world-sim `UniqueId`s are safe to save.
+- **What a client doesn't know**: the real health of creatures, their status effects (stunned, burning) and the world simulation. `VailWorldSimulation.TimeInHours` stands still there: read the clock with `Sons.Environment.TimeOfDayHolder.GetTimeOfDay()`. Send the rest yourself.
 - Clients see an actor the host drives as a plain Bolt entity. Find yours by its net id as soon as it exists (in `LateUpdate`) and hide or dress it at once, or clients see the vanilla body for a frame.
 - Bolt stops syncing far entities to a client. A test client must stand near the host's action.
 
@@ -219,8 +253,9 @@ Other players see your custom held item only if their copy of your avatar has th
 - `manifest.json` `"platform": "Universal"` (or `Server`), otherwise the server doesn't load the mod ([02](02-project-setup.md#manifestjson)). Dependencies go in the server's `Libs/`.
 - `OnSdkInitialized` is **not** called on a dedicated server (no title scene). Put registration (items, sounds, packets, saveables, update hooks) in an idempotent `Setup()` that is also called from `IOnBeforeLoadSaveReceiver.OnBeforeLoadSave` and `OnGameStart` (see `templates/MyMod.cs`).
 - `LoaderEnvironment.IsDedicatedServer` tells you where you are. Guard every `LocalPlayer` access with `!LoaderEnvironment.IsDedicatedServer`.
-- `IOnInWorldUpdateReceiver`, `SdkEvents.OnInWorldUpdate` and the obsolete `OnWorldUpdatedCallback` **never fire on a dedicated server** (they need `LocalPlayer.IsInWorld`). Host logic that ticks there must also subscribe to `GlobalEvents.OnUpdate`, gated by a flag you set in `OnGameStart`.
-- Some Harmony targets that are fine on a client crash the server at boot (seen: `BaseTrapController.IgnoreActor`). Patch class by class (`harmony.CreateClassProcessor(type).Patch()` in a try/catch, with `HarmonyPatchAll = false`) so you can skip one on the server, and bisect a boot crash by disabling mods one at a time.
+- `IOnInWorldUpdateReceiver`, `SdkEvents.OnInWorldUpdate` and the obsolete `OnWorldUpdatedCallback` **never fire on a dedicated server** (they need `LocalPlayer.IsInWorld`). On a player's machine they also stop while that player looks into the backpack or a menu: a host's world freezes for everyone. Host logic that ticks must subscribe to `GlobalEvents.OnUpdate`, gated by a flag you set in `OnGameStart`. A server has no `OnLateUpdate` either.
+- **The server is a different build**, not the same code without graphics. The compiler inlined other methods, so a hook that works for players can stay silent there, with no error (`VailActor.ChooseNextAction`: [npcs](cookbook/npcs.md#ai-vail)). Test every hook on a real server, not only that the mod loads.
+- Some Harmony targets that are fine on a client crash the server at boot: methods whose compiled code is **shared** with hundreds of others (seen: `BaseTrapController.IgnoreActor`, same body as 664 other methods). The reason and how to check a target: [05](05-il2cpp-gotchas.md#merged-functions). Patch class by class (`harmony.CreateClassProcessor(type).Patch()` in a try/catch, with `HarmonyPatchAll = false`) so one missing method cannot take the rest down, and bisect a boot crash by disabling mods one at a time.
 - Clients that join a game never read a save, so `OnBeforeLoadSave` doesn't run for them. Register blueprints and other per-world things again from `OnGameStart` too (idempotently), or joining players get none.
 - At `OnGameStart` the server has no terrain or colliders yet. Before putting saved objects back, wait until `Terrain.activeTerrain` exists and a downward raycast hits (check twice a second, only until it does), otherwise they fall through to y=0.
 - The server has its own hidden player (a Bolt entity at the spawn point). It shows up in `PlayerTracker.AllPlayers` on the server and on every client. Look players up by id; don't count them or pick "the nearest player" from that list without skipping it.
@@ -230,6 +265,7 @@ Other players see your custom held item only if their copy of your avatar has th
 - A DS on the same PC as the client: most routers do not loop back, so its public ip:port never answers from inside. Its LAN address answers on the GAME port (`DedicatedServerByIpPortRequest` with the query port or 127.0.0.1 failed); check the returned Steam id is the one you expect.
 - Driving the game's join from code: after a failed join the MultiplayerMenu page (its own scene) stays open, `TitleMenu` is not found and `BottomCanvas` is inactive, so pressing title buttons again fails. Close it by clicking any active button named "Back", or reuse the already-open `DedicatedServerBrowser`.
 - `"LanOnly": true` (the default in `dedicatedserver.cfg`) still logs on to Steam and gets a Steam id: a mod that lists servers publicly must read `LanOnly` from the cfg itself and skip those (nobody outside the LAN can join).
+- Clients find a server by IP only when its `QueryPort` is between 27015 and 27020.
 - Joining a server from a test client by IP: `CoopSteamManager.ShowDedicatedServerJoinByIpDialog("<LAN IP>:<game port>")` then `ModalDialogManager._instance.Current.OnOption1()`. Loopback or the query port fail with NotFound.
 
 ## Testing multiplayer

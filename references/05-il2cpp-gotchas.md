@@ -90,11 +90,18 @@ static class BeforeStructuresLoad
 - Prefix returning `bool`: `false` skips the original. Set `__result` to choose the return value.
 - Postfix with `ref T __result` changes the result. `__instance` and arguments by name work as usual. Read game fields through the wrapper properties (`__instance._field`).
 - Overloads: give the argument types (`new[] { typeof(int), typeof(bool) }`) or use `[HarmonyPatch(typeof(T), nameof(T.M), typeof(int))]`.
-- **Inlined methods can't be patched.** IL2CPP inlines small methods into their callers: the patch applies, nothing ever calls it. Example: `weaponInfo.CheckStructureImpact`; patch `StructureDestructionManager.Damage` instead. Check `CallerCount` in the dump before you rely on a patch ([06](06-reverse-engineering.md#attributes-that-tell-you-about-native-code)). If a patch never fires, check with a log line whether it is called at all, then patch the caller.
+- **Inlined methods can't be patched.** IL2CPP inlines small methods into their callers: the patch applies, nothing ever calls it. Example: `weaponInfo.CheckStructureImpact`; patch `StructureDestructionManager.Damage` instead. Check `CallerCount` in the dump before you rely on a patch ([06](06-reverse-engineering.md#attributes-that-tell-you-about-native-code)). If a patch never fires, check with a log line whether it is called at all, then patch the caller ([who calls it](06-reverse-engineering.md#native-method-bodies)). **The dedicated server is its own build and inlines other methods**: a hook that works for players can be dead there, so check it there too ([07](07-multiplayer.md#dedicated-servers)).
 - Every call to a patched method crosses from native into managed code. Patches on hot methods (per frame, per raycast) must be tiny: filter early, never allocate.
 - Prefer prefix/postfix. **Transpilers are risky**: you patch generated wrapper IL, not the native code.
 - **Keep parameters typed.** Patches that take `object[] __args` or `MethodBase __originalMethod` on Il2Cpp methods crashed the game; so did a prefix on a per-frame input method that threw every call. Declare the real parameter types (an Il2Cpp struct such as `Sons.Input.InputSystem.Action` works and its fields can be read), wrap the body in try/catch and log once.
-- Some targets that are fine on a client crash a dedicated server at boot; patch class by class there ([07](07-multiplayer.md#dedicated-servers)). `HarmonyInstance.PatchAll(typeof(MyPatches))` applies one class.
+- Some targets that are fine on a client crash a dedicated server at boot (next section); patch class by class ([07](07-multiplayer.md#dedicated-servers)). `HarmonyInstance.PatchAll(typeof(MyPatches))` applies one class.
+
+### Merged functions
+
+The linker keeps **one** copy of functions whose machine code is identical ("return true", "return this field", an empty body), whatever class they belong to. A Harmony patch replaces that one copy, so it fires for all of them, with a wrong `__instance` and wrong arguments. `BaseTrapController.IgnoreActor` shares its body with 664 methods: patching it crashed every dedicated server at boot, and could crash players at random.
+
+- **Never patch a one-line method**: getters and setters of a plain field, `return true/false`, empty virtuals and event stubs. Patch something with a real body that calls it or is called with it (for traps: `OnTrapTriggered`).
+- **Check your targets**: compare native code pointers. Walk every class with `IL2CPP.il2cpp_class_get_methods`, read `UnityVersionHandler.Wrap((Il2CppMethodInfo*)mi).MethodPointer` and group by it; the pointer of a patch target comes from `Il2CppInteropUtils.GetIl2CppMethodInfoPointerFieldForGeneratedMethod(method).GetValue(null)`. Two seconds for all ~200,000 methods. Do it on the server too: different build, different merges. A ready script: [`scripts/live/SharedBodies.cs`](../scripts/live/SharedBodies.cs).
 
 ### Patches toggled from settings (ConfiguredPatcher)
 
@@ -139,6 +146,8 @@ SDK, multiplayer and test traps live in their own files: registering twice, `IOn
 | `CommandBuffer.ClearRenderTarget` colour vs vertex colours | with `.gamma` the clear came out lighter than vertex colours of the same value | pass the same linear value as the vertex colours, and check by sampling a screenshot |
 | `WorldObjectLocatorManager.RecordState` to fell a tree from code | only records the state; nothing changes in the world | `WorldObjectLocator.SetState(state, refresh, keepAlive, fromSave)` on the locator |
 | `mesh.vertices` / `colors32` / `triangles` read or written element by element | every access copies the whole array across interop | fill managed arrays or lists, assign once with `mesh.vertices = arr` |
+| Static fields of a `partial class` that depend on each other across files | the initialisers run in file order, which nobody promises: one reads another that is still null, only in some builds | lazy properties (`_x ??= Make()`) or one explicit `Init()` |
+| `actor.transform`, `actor._moveState` and other getters in a tick | each call makes a new wrapper; with 40 actors that is steady garbage | read once when you take the actor and keep it |
 | Setting `outlineWidth` on a `TextMeshProUGUI` made in code | `NullReferenceException` (its material is not ready) | put the text on a dark plate, or set the outline later on a material copy |
 
 ## Native crashes

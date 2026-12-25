@@ -2,7 +2,7 @@
 
 Thirteen complete, published mods with open source (MIT), written with the rules in this skill. Find the technique below, open the mod's page in `examples/`, read the named class or method in its repo, and adapt it. Each page lists the files, the techniques by category (what, where, how) and the lessons worth reusing.
 
-- Built for RedLoader 0.8.6 and the current game. The versions named are the ones described; `main` may have moved on, so methods are named rather than line numbers.
+- Built for RedLoader 0.8.6 and the current game. The versions named are the ones described; the default branch may have moved on, so methods are named rather than line numbers.
 - Read the code before copying it. Ids, timings and offsets are tuned for that mod, and anything you reuse still follows the golden rules: verify the API, test in the real game, keep it multiplayer-safe ([SKILL.md](../SKILL.md)).
 - The general recipes are in the [cookbook](04-game-api-cookbook.md), [multiplayer](07-multiplayer.md) and [performance](08-performance.md) references; these pages show them inside a whole mod.
 - The SDK author's own mods are a second source of techniques: [Learning from Toni Macaroni's mods](#learning-from-toni-macaronis-mods).
@@ -13,7 +13,7 @@ Thirteen complete, published mods with open source (MIT), written with the rules
 |---|---|---|
 | [Garden Beds](examples/garden-beds.md) | Hoes that till garden beds, watering, compost bins and a compost-throwing cooking pot | cloned items, sunken vanilla planters, custom blueprints, patches, host-authoritative NetEvent, seed-replayed cosmetics |
 | [Gone Fishing](examples/gone-fishing.md) | A craftable fishing rod: cast, tease, strike and fight fish, rare catches and a trophy mount | cloned items and held models, Harmony, water detection, fishing line, cosmetic networking, per-player save |
-| [Captives](examples/captives.md) | Bind cannibals, lead them on a leash, break them into thralls that follow, guard, fight and gather | Vail NPC control, give-items tray, Tactipad menu, rope, NPC gear, snapshot networking, saving |
+| [Captives](examples/captives.md) | Capture cannibals, break them into thralls and found colonies: homes, trades, daily routines, expeditions, player leaders | Vail NPC control, the game's own path finding and fighting mind, notepad menus, buildings from the game's meshes, delta networking, dedicated servers, jobs with other mods |
 | [Bring the Printer](examples/bring-the-printer.md) | Rebuild a working bunker 3D printer at your base, wired to a solar panel | custom blueprints and items, Bolt entities, electricity, reused game device, book page generator |
 | [Quick Inventory](examples/quick-inventory.md) | A fast 2D inventory with icons, filters, search and a crafting cloth on the game's recipes | 2D UI (canvas, TextMeshPro, scroll, pooling, drag and drop), input lock, recipe database, client-only |
 | [Cryptids of the Forest](examples/cryptids.md) | Two cryptid minibosses (Slender Man, Bigfoot) on the game's own AI bodies, ragdolls and trees | borrowed Vail actors, custom skinned meshes, DamageNode hits, ragdolls, trees, generated sounds |
@@ -22,7 +22,7 @@ Thirteen complete, published mods with open source (MIT), written with the rules
 | [Dynamic Hotbar](examples/dynamic-hotbar.md) | Mouse-wheel switching between number-key items with a fading bar | hotkey slots, wheel input, faster equip animations, HUD bar |
 | [Water Wells](examples/water-wells.md) | Dig a well, upgrade it (stone wall, windlass) and drink or fill containers from it | blueprint with no book page, per-blueprint hooks, InteractableWaterNode, digging, water material |
 | [Wingsuit](examples/wingsuit.md) | A craftable wingsuit that flies like an elytra | owning player movement, body poses and cloth wings, speed feedback, mod-to-mod API |
-| [Minimap](examples/minimap.md) | Modern Minimap: a low-poly 3D minimap and a full-screen pause-menu map | CommandBuffer rendering, tree and structure tracking, fog of war bitmask, pause-menu UI |
+| [Minimap](examples/minimap.md) | Listed as Modern UI: a low-poly 3D minimap, a full-screen pause-menu map and restyled menus | CommandBuffer rendering, tree and structure tracking, fog of war bitmask, pause-menu UI, areas other mods can show |
 | [Optifine](examples/optifine.md) | Shorter loading screens by zeroing fixed waits, plus load and frame benchmarks | zeroing a private wait field, load timeline CSV, frame-time benchmark |
 
 ## Find a technique
@@ -34,33 +34,41 @@ Thirteen complete, published mods with open source (MIT), written with the rules
 | Build a held model from other items' meshes, bend or pose it every frame | [Garden Beds](examples/garden-beds.md#items), [Gone Fishing](examples/gone-fishing.md#items) |
 | Crafting recipes, making a vanilla item an ingredient | [Gone Fishing](examples/gone-fishing.md#items), [Garden Beds](examples/garden-beds.md#items) |
 | Craft from code with the game's recipe database | [Quick Inventory](examples/quick-inventory.md#crafting) |
-| Custom blueprint structure, ghost fix-up, book page, SDK GC pin | [Bring the Printer](examples/bring-the-printer.md#custom-blueprint-structures), [Garden Beds](examples/garden-beds.md#structures) (compost bins), [Water Wells](examples/water-wells.md#structures) (a blueprint with no book page, placed by the mod) |
+| Custom blueprint structure, ghost fix-up, book page, SDK GC pin | [Bring the Printer](examples/bring-the-printer.md#custom-blueprint-structures), [Garden Beds](examples/garden-beds.md#structures) (compost bins), [Water Wells](examples/water-wells.md#structures) (a blueprint with no book page, placed by the mod), [Captives](examples/captives.md#buildings) (twelve, several to a page) |
 | Place or reshape a vanilla structure from code | [Garden Beds](examples/garden-beds.md#structures) (sunken planters) |
 | Electricity: wiring, power state, a device that runs on solar | [Bring the Printer](examples/bring-the-printer.md#powerelectricity) |
 | Reuse a real game device (bunker printer) on your own structure | [Bring the Printer](examples/bring-the-printer.md#3d-printer-station) |
 | Take over a vanilla held item (cooking pot) or tool action (melee ground swing, shovel) | [Garden Beds](examples/garden-beds.md#patches) |
 | Block a cloned weapon's swing, add a trophy mount slot | [Gone Fishing](examples/gone-fishing.md#harmony) |
-| Take control of a Vail NPC (AI off, root-motion walking, poses, scripted melee) | [Captives](examples/captives.md#npc-control), [Joyride](examples/joyride.md) |
+| Take control of a Vail NPC (AI off, root-motion walking, poses, scripted melee), on dedicated servers too | [Captives](examples/captives.md#npc-control), [Joyride](examples/joyride.md#seats) |
+| Make an NPC walk anywhere with the game's own path finding | [Captives](examples/captives.md#npc-control) |
+| Change whose side an actor is on and let the game's AI fight for you | [Captives](examples/captives.md#fighting) |
+| NPC jobs, routines and needs as readable step-by-step plans | [Captives](examples/captives.md#work-and-routines) |
 | Make Kelvin and Virginia ignore something, intercept NPC item gives | [Captives](examples/captives.md#companions), [Joyride](examples/joyride.md) |
 | Reuse the give-items tray as a container | [Garden Beds](examples/garden-beds.md#patches), [Captives](examples/captives.md#interaction) |
-| Tactipad order menu, GPS markers on NPCs | [Captives](examples/captives.md) |
+| Kelvin's notepad as your own menu (columns, reading pages, typed names) | [Captives](examples/captives.md#menus) |
+| GPS markers on NPCs | [Captives](examples/captives.md#menus) |
+| Buildings made of the game's own meshes that grow stick by stick | [Captives](examples/captives.md#buildings) |
+| A structure nobody can break, and taking it down only after a question | [Captives](examples/captives.md#buildings) |
 | A full 2D UI: canvas, TextMeshPro, scroll views, pooling, drag and drop, input lock through SUI | [Quick Inventory](examples/quick-inventory.md#ui) |
 | Take over a vanilla UI key | [Quick Inventory](examples/quick-inventory.md#harmony) |
 | World-space prompts (`LinkUi`) with custom icons | [Garden Beds](examples/garden-beds.md#input--ui), [Gone Fishing](examples/gone-fishing.md#ui), [Captives](examples/captives.md#interaction), [Joyride](examples/joyride.md), [Drones](examples/drones.md#input--ui) |
 | Water: detection, Crest wave height, water particles | [Gone Fishing](examples/gone-fishing.md#water), [Garden Beds](examples/garden-beds.md), [Joyride](examples/joyride.md#water), [Drones](examples/drones.md) (drowning) |
 | Ballistic throws without rigidbodies, a particle system built in code | [Garden Beds](examples/garden-beds.md#physics--throws) |
 | A rope or line that renders in HDRP (`LineRenderer` from a game prefab) | [Gone Fishing](examples/gone-fishing.md#casting--line), [Captives](examples/captives.md#rope-and-leash), [Cryptids of the Forest](examples/cryptids.md) |
-| FMOD: one-shots, a looping 3D sound with pitch, muting a vanilla event | [Gone Fishing](examples/gone-fishing.md#sound), [Garden Beds](examples/garden-beds.md#sound-fmod), [Captives](examples/captives.md#sound-fmod), [Cryptids of the Forest](examples/cryptids.md#sound), [Joyride](examples/joyride.md#sound-fmod), [Drones](examples/drones.md#sound-fmod) |
+| FMOD: one-shots, a looping 3D sound with pitch, muting a vanilla event | [Gone Fishing](examples/gone-fishing.md#sound), [Garden Beds](examples/garden-beds.md#sound-fmod), [Captives](examples/captives.md#sound-fmod) (voices, sounds made in code), [Cryptids of the Forest](examples/cryptids.md#sound), [Joyride](examples/joyride.md#sound-fmod), [Drones](examples/drones.md#sound-fmod) |
 | Tint textures and show state with materials | [Gone Fishing](examples/gone-fishing.md#vfx), [Garden Beds](examples/garden-beds.md#vfx), [Joyride](examples/joyride.md) |
 | Growth, weather, seasons and rain catchers | [Garden Beds](examples/garden-beds.md#game-systems) |
 | Host-authoritative `NetEvent` with a kind byte, client requests, host refunds | [Garden Beds](examples/garden-beds.md#networking), [Captives](examples/captives.md#networking), [Bring the Printer](examples/bring-the-printer.md#networking), [Cryptids of the Forest](examples/cryptids.md#networking), [Joyride](examples/joyride.md#networking), [Drones](examples/drones.md#networking) |
-| Periodic snapshots, chunked deltas, sync on join | [Captives](examples/captives.md#networking), [Garden Beds](examples/garden-beds.md#networking), [Cryptids of the Forest](examples/cryptids.md#networking), [Joyride](examples/joyride.md#networking), [Drones](examples/drones.md#networking) |
+| Periodic snapshots, chunked deltas, sync on join | [Captives](examples/captives.md#networking) (what changes rarely and what changes often in separate packets, skipped when nothing changed), [Garden Beds](examples/garden-beds.md#networking), [Cryptids of the Forest](examples/cryptids.md#networking), [Joyride](examples/joyride.md#networking), [Drones](examples/drones.md#networking) |
 | Cosmetic-only sync, visuals replayed from a seed | [Gone Fishing](examples/gone-fishing.md#networking), [Garden Beds](examples/garden-beds.md#networking) |
 | Bolt prefabs from game prefabs, registration before a client asks | [Bring the Printer](examples/bring-the-printer.md#bolt-networked-entities), [Gone Fishing](examples/gone-fishing.md#items) |
-| Dedicated server support | [Gone Fishing](examples/gone-fishing.md#networking), [Bring the Printer](examples/bring-the-printer.md#multiplayer-edge-cases) |
+| Dedicated server support | [Captives](examples/captives.md#networking) (the server runs everything), [Gone Fishing](examples/gone-fishing.md#networking), [Bring the Printer](examples/bring-the-printer.md#multiplayer-edge-cases), [Joyride](examples/joyride.md#seats) |
+| Rights that belong to a person across sessions (Steam id), chat commands for the server's owner | [Captives](examples/captives.md#networking) |
 | World save and per-player save (`ICustomSaveable`), restoring lost structures | [Garden Beds](examples/garden-beds.md#saving), [Bring the Printer](examples/bring-the-printer.md#saving), [Captives](examples/captives.md#saving), [Gone Fishing](examples/gone-fishing.md#saving), [Cryptids of the Forest](examples/cryptids.md#saving), [Joyride](examples/joyride.md#saving), [Drones](examples/drones.md#saving) (a mod item kept in the hands across a save) |
 | Localization in up to 16 languages | [Garden Beds](examples/garden-beds.md#localization), [Quick Inventory](examples/quick-inventory.md#localization), [Joyride](examples/joyride.md), [Drones](examples/drones.md), [Wingsuit](examples/wingsuit.md) |
 | Hooks and caches instead of scans, throttled ticks, error dedupe | all thirteen |
+| Compile everything ahead so that the first use doesn't stutter | [Captives](examples/captives.md#performance-and-debug) |
 | Tick at render start so visuals follow the hand | [Gone Fishing](examples/gone-fishing.md#performance) |
 | Debug commands and test hooks | [Gone Fishing](examples/gone-fishing.md#debug), [Bring the Printer](examples/bring-the-printer.md#debug-commands), [Captives](examples/captives.md#performance-and-debug), [Cryptids of the Forest](examples/cryptids.md), [Joyride](examples/joyride.md#debug--lifecycle), [Drones](examples/drones.md#debug--lifecycle) (`drones_tune` for public statics) |
 | Generate a book page image with Pillow | [Bring the Printer](examples/bring-the-printer.md#book-page-image-generator) |
@@ -99,8 +107,8 @@ Thirteen complete, published mods with open source (MIT), written with the rules
 | Take over the player's movement (own the rigidbody velocity, gravity and fall damage off, your own landing judged) | [Wingsuit](examples/wingsuit.md#player) |
 | Pose other players' bodies (hand IK on your own grips, the hips leaned after IK) and build cloth wings between the bones each frame | [Wingsuit](examples/wingsuit.md#bodies) |
 | Show another item's model as yours on the backpack and crafting mats, recolour it on the sheen shader | [Wingsuit](examples/wingsuit.md#items) |
-| Speed feedback: wind layers, field of view, camera shake, air streaks, near-miss whooshes | [Wingsuit](examples/wingsuit.md#feedback) |
-| Let other mods call yours without a reference (`AppDomain.SetData` with delegates) | [Wingsuit](examples/wingsuit.md#interop) |
+| Speed feedback: wind layers, field of view (eased by hand), camera shake, air streaks, near-miss whooshes | [Wingsuit](examples/wingsuit.md#feedback) |
+| Let other mods call yours without a reference | [Wingsuit](examples/wingsuit.md#interop) (`AppDomain.SetData` with delegates), [Captives](examples/captives.md#other-mods) and [Minimap](examples/minimap.md#areas-from-other-mods) (a public static `Api` class found by name) |
 | Time a load from the click to the player in the world, phase by phase, and log it to a CSV | [Optifine](examples/optifine.md#measuring) |
 | Benchmark frame times uncapped (1% and 0.1% lows, worst frame) and catch each hitch with the GC delta that caused it | [Optifine](examples/optifine.md#measuring) |
 | Remove a fixed wait from a vanilla component by zeroing its private field in a postfix | [Optifine](examples/optifine.md#loading) |

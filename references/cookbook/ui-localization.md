@@ -1,8 +1,8 @@
 # UI and localization
 
-Read when: you show native interaction icons or prompts, build panels, sprites or icons, or translate item and blueprint names.
+Read when: you show native interaction icons or prompts, use Kelvin's notepad as a menu, ask a yes/no question, change the field of view, build panels, sprites or icons, or translate item and blueprint names.
 
-Sections: [Native interaction icons (LinkUi)](#native-interaction-icons-linkui) · [UI](#ui) · [Localization](#localization)
+Sections: [Native interaction icons (LinkUi)](#native-interaction-icons-linkui) · [Kelvin's notepad as a menu](#kelvins-notepad-as-a-menu) · [The game's own dialogs](#the-games-own-dialogs) · [Field of view](#field-of-view) · [UI](#ui) · [Localization](#localization)
 
 ## Native interaction icons (LinkUi)
 
@@ -11,6 +11,8 @@ Sections: [Native interaction icons (LinkUi)](#native-interaction-icons-linkui) 
 - E is two actions: `Take` (press) for `screen.take`, `Open` (hold) for `screen.open`. Read the one that matches the icon.
 - Change the icon: `LinkUiElement.GetUiGameObject()` → child `RawImage`s (`Icon`, `IconOutlline`) `.texture`. The element comes from a pool shared with the game: restore the texture before hiding. `screen.interact` without a texture shows a rock; native textures include `PushHandIcon`, `GrabIcon`, `DropHandIcon`.
 - The vanilla prompts show only icon + key, no text. To show text, register your own prompt ([below](#custom-prompts-with-text)): that is the show-don't-tell way. `HudGui._instance.DisplayGeneralMessage(text, s, ItemUiData)` also shows text, but use it sparingly ([10](../10-quality-and-design.md)).
+- **Words under the icon, without a prompt of your own** *(tested; Captives 2.0 `Fx.Words`)*: one `TextMeshProUGUI` on a `ScreenSpaceOverlay` canvas (`sortingOrder = -1`), placed every frame ~52 px (times its scale) under `LinkUiElement.GetUiGameObject()`, with the prompt's own font and a soft dark edge (`UNDERLAY_ON`) so that it reads over snow and sand. Offer a switch for it in the settings.
+- **Offer nothing while the player is busy elsewhere**: `InputSystem.InputMapping.@default.Take.enabled` is false while the chat, a menu, a dialog, the notepad or the backpack is open.
 - If prompts never show at all, the player may have turned the GUI off: `SonsGameSettings.cfg` `Gui.Gui` false → `UiManager.IsUiActive == false`.
 
 ### Custom prompts with text
@@ -23,6 +25,27 @@ From Toni Macaroni's mods, not tested in game; the registration internals were c
 - Register once, from `OnSdkInitialized`: on every `OnGameActivated` the SDK clones the template of `construction.Place` (2D) or `screen.use` (world) for each registered id and adds it to `UiManager._instance._elements`; duplicate ids are ignored *(checked in the SDK)*.
 - The key glyph: `SonsSdk.InputIconManager.AddInputIcon(keybind.FullPath, parent)` adds the game's glyph for an input path (rebuild it when settings close, the key may have changed); or `Resources.FindObjectsOfTypeAll<Sons.Gui.Input.IconAssetDatabase>()` once, then `.GetIcon("<Keyboard>/escape", out _)` and instantiate it under `container.Root`.
 - Don't copy his per-object `Update` that turns each shelf's prompt on and off by camera angle: that is a per-frame tick on every shelf in the world. Rely on the LinkUi's own distance, or one manager with a throttled tick ([08](../08-performance.md#performance-rules)).
+
+## Kelvin's notepad as a menu
+
+*(Tested: SP, host + client; Captives 2.0 `Pad.cs`.)* The tactipad (`LocalPlayer.RobbyInteraction._tactiPad`, `Sons.Gui.RobbyWorldUi`) is a ready-made diegetic menu, held in the player's hands, with keyboard and gamepad support. How to open and close it: [npcs](npcs.md#kelvin-virginia-grab-bags-and-the-tactipad). For more than one short list:
+
+- `AddMenuItem(column, id, text, next)`: `next` is the column shown to the right while this line is selected (-1: none), so one call per line builds a tree of up to three columns that read as a sentence ("Work", "cut down trees", "everyone"). A column has to be linked from an earlier one when it is made. `GetSelection(column)` gives the chosen id, `_selectedCarousel` the column the player is on, `_carouselMenus[column]._carousel.TrySetCurrentOptionId(id)` preselects.
+- The columns are pooled and shared with Kelvin's menu: give yours their own `_carouselMenus` dictionary while the pad is yours, and put his back on closing.
+- **Reading pages**: hide the column with a `CanvasGroup`, clone `_andText` as a `TMP_Text` over the paper, and use the hidden column only to move up and down. Its `SelectNextCarousel` / `SelectPreviousCarousel` (prefixes) turn pages.
+- The paper is about 474 canvas units wide: ~34 characters in three columns. `GetPreferredValues` (0 until the text was shown once) tells what fits; `preferredWidth` includes the margin.
+- A column with **one** line has no copies above and below it (they are for wrapping around) and sits a line too high: `grid.padding.top = lineHeight` for that case only.
+- The game reaches for things behind the page (a stone on the ground shows its E on top of the text): `Grabber.FocusedTargetProvider.DeselectTarget()`, and a prefix on `Grabber.Update` returning false while the pad is open. Don't switch the `Grabber` component off: it stays blind afterwards.
+- It is small in the hand. Tilt the view down (`LocalPlayer.CamRotator.SetTargetAngles(pitch, yaw)`) and narrow the field of view ([below](#field-of-view)) while it is open.
+- Close it when the player is knocked down, and don't open it in water, in the air or while sitting.
+
+## The game's own dialogs
+
+`ModalDialogManager.Show(dialog, text)` returns the game's modal box, with its sounds, input lock and gamepad support. `Dialog.DeleteSaveConfirm` is a yes/no question, `Dialog.CreateSaveConfirm` has a text field (`d.UserInput`, `d._gui.InputField.characterLimit`). Replace the texts on `d._gui` (`TitleTextString`, `ContentTextString`, `Option1TextString`, `BackTextString`, `InputLabelString`: disable each `LocalizeStringEvent`, then set the `TMP_Text` under it) and add `d.AddOnOption1ClickedCallback((Action)(...))`. The key that opened the box may still be down: ignore an answer within the first 0.6 s.
+
+## Field of view
+
+`Sons.FieldOfView.FovManager` (on the main camera) blends everybody's wishes: `RegisterAbsolute(key, fov, speed, curve)`, `RegisterOffset(key, degrees, speed, curve)`, `Unregister(key, speed, curve)`, with a `GameObject` of your own as the key. **It multiplies the speed by the frame time twice**, so an ordinary speed (degrees per second) does nothing visible. Either pass `degreesPerSecond / Time.smoothDeltaTime`, or ease the value yourself and register it every frame with a huge speed (`1e6f`) and `AnimationCurve.Constant(0, 1, 1)` ([Wingsuit](../examples/wingsuit.md#feedback) 1.1.6). Unregister when done, and never set `Camera.fieldOfView` directly: it is overwritten.
 
 ## UI
 

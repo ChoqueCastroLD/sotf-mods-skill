@@ -56,7 +56,8 @@ The full API is described at `https://sotf-mods.com/api/v2/openapi.json`. Things
 | Source link | field `sourceUrl` | clears the preflight's "no source" warning |
 | Change a draft | `PATCH /drafts/{id}` | **replaces the whole `data`**: always send the complete body, never a partial one |
 | Change a published listing's text | `PATCH /studio/mods/{id}` | partial: send only the fields you change (`shortDescription`, `descriptionMd`, `tagSlugs`, ...) |
-| Change a published listing's images | `PUT /studio/mods/{id}/media` | `{thumbnailMediaId, gallery: [{mediaId, alt, position}]}`. New images: upload with purpose `image` and use `upload.mediaId`. Existing images: the id is in each gallery URL (`/media/<uuid>/`). Images you leave out are removed |
+| Change a published listing's images | `PUT /studio/mods/{id}/media` | `{thumbnailMediaId, gallery: [{mediaId, alt, position}]}`. New images: upload with purpose `image` and use `upload.mediaId`. Existing images: the id is in each gallery URL (`/media/<uuid>/`). Images you leave out are removed. **At most 10** in the gallery (422 `too_big`) |
+| Correct the notes of a version that is already out | `PATCH /studio/mods/{id}/versions/{versionId}` | `{changelogMd}`: players see the new text, the file stays the same and it doesn't count as an upload. Also there *(from the API's description, not tried)*: `testedGameBuildIds`, `yank`, `unyank` |
 | Translations | `/studio/mods/{id}/translations` | an API key may lack the scope (403); then edit them on the site |
 
 When a feature leaves the mod, take its photos and text out of the README, the description and the gallery in the same release.

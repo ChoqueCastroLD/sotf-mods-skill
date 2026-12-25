@@ -15,7 +15,7 @@ Sections: [AI (Vail)](#ai-vail) · [Walking with the game's path finding](#walki
 - **Turning on the spot**: outside its own actions the game resets `_goalRotation` every frame, and most bodies never turn while standing. Set it every frame and turn the body yourself: `var m = actor._moveState; m.AddYaw(Mathf.Clamp(Mathf.DeltaAngle(m.Yaw(), wanted) * 5, -190, 190) * Time.deltaTime)`.
 - Animator parameters differ per body (women, muddies, giants): read `animator.parameters` once per body into a dictionary and set only what exists. A missing one logs a warning on every call.
 - `_jumpMinHeight = 50` stops an actor from vaulting (0.15 is the game's value): with a pose bool on in front of a wall it jumps up and down for ever.
-- Poses by bool: `Sit`, `Pray`, `IdleFidget`, `CatchBreath`, `InvestigateBush`, `EatFood`, `Attack` + `AttackType`. Clearing the bool doesn't cut the clip: `CrossFadeInFixedTime("idleAggressive", 0.3f, 0)`.
+- Poses by bool: `Sit`, `Pray`, `IdleFidget`, `CatchBreath`, `InvestigateBush`, `EatFood`, `Attack` + `AttackType`. Clearing the bool doesn't end the clip, and the body can't walk before it is over: [letting go of a gesture](#gestures-start-hold-let-go).
 - Health: `DamageActor(d, preventDeath)` (negative heals; `preventDeath: true` never kills; after `DamageActor(500, false)` the actor counts as dead only a moment later), `GetHealth()`, `ForceDeath()`. Every hit the host receives ends in `VailActor.DamageActor(ref float damage, ...)`: a prefix there is the one place to scale or stop the harm an actor takes. State: `GetState()._id == State.Stunned._id`. Status: `HasStatusEffect(StatusEffectType.X)`, `StatusEffectCount`, `RemoveStatusEffect`; `StatusEffectType` = Unknown 0, Burning 1, Electrocute 2, Stun 3, KnockBack 4, KnockDown 5, Drown 6, Injured 7, Cold 8, Bleeding 9, Dragged 10, Poisoned 11, SkunkSpray 12. Muddies' claws stack poison on whoever they hit, and it runs on for a minute after the fight.
 - `ClassId`: Cannibal 1, Creepy 2. Night spawns creepies that attack nearby actors.
 - **Make others ignore an actor** (Kelvin, Virginia, cannibals): switch off what they see, the body's own stimulus: `actor._actorStimuli.enabled = false`, or `SetValid(false)` for a while. Nobody targets it any more and it costs nothing. The game never touches `_isValid` itself, so put it back before the body returns to the pool.
@@ -29,6 +29,42 @@ Sections: [AI (Vail)](#ai-vail) · [Walking with the game's path finding](#walki
 - Regular women: their animator controller name starts with `FemaleCannibal` and has `Sit` but no `Limping` (men and muddy women have both). `VailActor._isFemale`. The biggest bodies (heavy, fat women) have neither; `FatFemale` also has no armour system. Every cannibal body carries **all** the outfits of its kind, switched off: turning child renderers on and off is enough to change its clothes.
 - **Activation and culling** (names from the interop, logic not verified): the host's `VailWorldSimulation` keeps a `WorldSimActor` for every actor and decides which become real `VailActor`s. `UpdateRelevantSpawnZones(List<PlayerLocation.ViewerInfo>)` takes every player's view; `CheckShouldActivate(...)` with `WorldSimActor.IsRelevant` / `IsRelevantToAny` (`_relevantDistance`) and `VailActorManager.AtMaxActiveForType` pick what to activate (`ConvertToVailActor`); `DeactivateActors(List<VailActor>)` / `VailActorManager.DeactivateOrDestroyActors()` → `VailActor.Deactivate(destroyWorldActor)` turn them back (`ConvertFromVailActor`). Guests only mirror it: `VailActorNetworked.SendActivateEvent` → `OnActivateClient(ActivateVailActor)` → `VailActor.NetworkActivateClient(bool)`. `WorldSimActor._alwaysRelevant = true` keeps an actor out of the distance cull (verified for captives that follow a player far away). A guest-only mod cannot keep an actor alive or take its Bolt control: both are host decisions (`BoltEntity.AssignControl(connection)` on the host).
 - Voices: `event:/mutants/mutant_jack/regular_male_01/regular_male_01_<idle_calm|feeding_on_meat|idle_praying|dying_to_recover|melee_attack|freakout>`.
+
+## Gestures: start, hold, let go
+
+*(Tested: SP, host + client, dedicated server; Captives 2.0.3 `Captive.cs` `Pose`, `Bend`, `Loose`, `Thrall.cs` `Hold`, `Rise`.)* An animator bool starts a gesture. Switched off again, the clip still plays to its end, and only then can the body walk: people "work" for ten seconds at a stick they pick up, whatever time you gave them.
+
+| Bool (men's animator) | Clip |
+|---|---|
+| `InvestigateBush` (state 1483236673) | 10.0 s: bent a little from 1.2 s, lowest at 7.5 s, up again from 8.2 to 9.5 s |
+| `DrinkWater` (-569014872), `MournBody` (654183460) | 8.4 s and 9.1 s: on the knees from 1.2 s, up again from ~6.7 s; `DrinkWater` moves the body 0.7 m forward |
+| `LookAround`, `IdleLook`, `IdleFidget`, `EatFood` | 16.4 s, 10.7 s, 8.3 s (some variants 16.7 s), 17.5 s |
+| `Sit`, `Crouch`, `Pray`, `CatchBreath` | hold as long as the bool is on, then a clip for getting up: 5.7, 3.7, 2.0, 1.8 s, upright after ~45 % of it |
+
+- **Let go**: note `GetCurrentAnimatorStateInfo(0).fullPathHash`, clear the bool, wait 0.2 s and until `!IsInTransition(0)`. Still the same state: `CrossFadeInFixedTime("idleAggressive", 0.4f, 0)` (0.7 s from the knees). Another one shorter than 6.5 s: that is the clip for getting up, cross-fade at 45 % of it. Then walk. On its way 0.8 s after the gesture instead of 5 to 10 s, and nothing slides.
+- **Start where the body bends**: right after setting the bool, `CrossFadeInFixedTime(1483236673, 0.35f, 0, Mathf.Clamp(7.6f - seconds, 1, 6.2f))` is lowest when `seconds` are over. Again with every blow of a hammer, and it dips with each. Bodies that kneel instead (women, muddies: `DrinkWater`): offset 1 s. `HasState(0, hash)` first, and never offset a real drink: its first second carries the body to the water.
+- **Other players see none of it by themselves**: see "Your own clips on the other players' screens" below.
+- Attacked in the middle of it: cross-fade to the idle at once (0.3 s), then hand over to the fight.
+- Bodies outside the camera's view keep their state machine but not their bones (`CullUpdateTransforms`): set `cullingMode = AlwaysAnimate` before measuring a pose.
+
+## Your own clips on the other players' screens
+
+*(Tested: host + client, dedicated server; Captives 2.0.3 `Captive.cs` `Play`, `Mimic`.)* `CoopMecanimReplicator` (`Sons.dll`, global namespace, on the actor) sends an actor's animation. Clients get **neither the bools nor `Speed`**, only which state it is in, so `animator.GetBool` tells a client nothing, and there a body stays in its state until it is told of another one.
+
+- With `_useEventBasedSync` (men, women, muddies) the owner sends one Bolt event per new state, but **only if that change is in the game's own list**: `FindTransitionData(from, to, anyState)`. A `CrossFade` from code always counts as "any state" (`GetAnimatorTransitionInfo(0).anyState` is true), and the list has next to none of those. So **no cross-fade of yours is ever sent**: the host sees it, everybody else sees a man standing upright in his bed.
+- Giants (`HeavyMale`) don't use events and follow the synced state hash: your clips just work there.
+- So after your own cross-fade, on the host, send it the game's way:
+
+```csharp
+an.CrossFadeInFixedTime(hash, blend, 0, seconds);
+if (BoltNetwork.isServer && rep._useEventBasedSync && rep.isActiveAndEnabled && rep.entity.isAttached)
+    rep.StartCoroutine(rep.SendTransitionEventDelayed(hash, 0, seconds / clipLength, rep.entity, false, rep._eventDelayFrames));
+```
+
+- On a client, `var told = rep._layersToSync[0]` ("Base Layer" on every body): `told.Hash_Recv` is the state the host's body is in. Read it for "is it asleep" and "are its hands busy".
+- A body that missed its event (out of sight, inactive) stays wrong. The cure, on the client: when it is in another state than `Hash_Recv` three times in a row, 0.3 s apart, `told.Hash = told.Hash_Recv; rep.UpdateRemoteTargetAnimatorState(0);`.
+- A dedicated server never calls `OnLateUpdate`: a pose you start or hold there must also run from `OnUpdate`.
+- `_logEvents` and `_logCrossFades` on the replicator make the game write every one of them to the player log.
 
 ## Walking with the game's path finding
 
@@ -54,6 +90,8 @@ var mine = actor._activeActionInstance?.Pointer; // still walking while the acto
 - Stop: `InterruptCurrentAction(InterruptReason.Unknown); ClearActiveAction()`. The walk sets the pace once when it starts: to change it, end it and start another copy. Moving the goal object while it walks works (do it when the target moved more than ~0.6 m).
 - Your own walk goes through `SetActiveAction`, so the `PerformAction` hook above does not stop it.
 - **Is there a way?** `AstarPath.active.GetNearest(p, nn)` with `nn = NNConstraint.Default; nn.graphMask = actor.GetNavGraphMask()`. Two points are connected when `node.Area` is the same; `nn.constrainArea = true; nn.area = part` gives the nearest point of that part. Ledges, roofs and islands are parts of their own.
+- **The end of a walk**: a moment after its action is over, the game sets `Speed` to 0. If your own last steps have begun by then and you only send changes, the body stands still for seconds while you believe it walks: compare with `animator.GetFloat("Speed")`, not with the last value you set.
+- **Muddies** run where others walk and turn in bends of ~2 m: they circle round and round a goal right beside them (10 s for 4 m). Closer than 3 m, more than 55 degrees off and nothing in between (path left < distance + 0.7 m): end the walk, turn on the spot, go straight.
 - **Stuck check** every 3 s: compare the path left (`_pathNodes` from `_pathIndex` on), not the straight distance, or a detour around a lake counts as stuck. Not closer and not moved: walk straight for 2 s, then around the obstacle.
 - Follow a player into places off the map by walking along their footsteps (a point every metre), and put followers in rows behind them, not all on one spot.
 - Your own buildings: add a `Pathfinding.NavmeshCut` (rectangle, `useRotationAndScale`, [not wider than needed](crafting-structures.md#buildings-made-of-the-games-own-meshes)) on the host so that actors walk around them.

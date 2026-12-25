@@ -2,7 +2,7 @@
 
 Dig with the shovel in one spot until muddy water seeps in; the blueprint of a well appears over the hole. Three logs finish it. The well gives clean water to drink and to fill a flask, shows its level and refills from the ground (faster in rain). It is then built up in place: a stone wall (10 stones: more water, faster refill, no winter freeze), and a roofed windlass (logs, sticks, rope). At a windlass the crank brings up a bucketful (three draws) and you drink or fill a flask or pot from the bucket until it is empty. A log well freezes in winter.
 
-**Repo** [ChoqueCastroLD/sotf-water-wells](https://github.com/ChoqueCastroLD/sotf-water-wells) · **Version** 2.1.0 · **Multiplayer** every player needs it; the host decides sites, upgrades and water, clients dig, build, crank and drink. Works in single player and on dedicated servers.
+**Repo** [ChoqueCastroLD/sotf-water-wells](https://github.com/ChoqueCastroLD/sotf-water-wells) · **Version** 2.1.5 · **Multiplayer** every player needs it; the host decides sites, upgrades and water, clients dig, build, crank and drink. Works in single player and on dedicated servers.
 
 ## Contents
 

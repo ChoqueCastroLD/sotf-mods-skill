@@ -2,7 +2,7 @@
 
 Players knock down cannibals, bind them with rope, lead them on a leash, tie them up, feed them and break their will. Broken captives become thralls that follow, guard, fight and work. At an altar a player founds a colony: thralls get beds, trades and hours of the day, and the place grows through five levels with twelve kinds of buildings, things to learn, sacrifices, journeys and graves. Up to four colonies per game, each with its own player leaders.
 
-**Repo** [ChoqueCastroLD/sotf-captives](https://github.com/ChoqueCastroLD/sotf-captives) · **Version** 2.0.2 (called Captives until 2.0.1; the mod id, dll and repo still are) · **Multiplayer** every player needs it, and so does a dedicated server. Host-authoritative: the host (or the server) simulates everyone, clients mirror small packets and send requests.
+**Repo** [ChoqueCastroLD/sotf-captives](https://github.com/ChoqueCastroLD/sotf-captives) · **Version** 2.0.3 (called Captives until 2.0.1; the mod id, dll and repo still are) · **Multiplayer** every player needs it, and so does a dedicated server. Host-authoritative: the host (or the server) simulates everyone, clients mirror small packets and send requests.
 
 It is a big mod (46 C# files, 16,000 lines): find the technique here, then open only that file.
 

@@ -63,7 +63,7 @@ if (BoltNetwork.isServer && rep._useEventBasedSync && rep.isActiveAndEnabled && 
 
 - On a client, `var told = rep._layersToSync[0]` ("Base Layer" on every body): `told.Hash_Recv` is the state the host's body is in. Read it for "is it asleep" and "are its hands busy".
 - A body that missed its event (out of sight, inactive) stays wrong. The cure, on the client: when it is in another state than `Hash_Recv` three times in a row, 0.3 s apart, `told.Hash = told.Hash_Recv; rep.UpdateRemoteTargetAnimatorState(0);`.
-- A dedicated server never calls `OnLateUpdate`: a pose you start or hold there must also run from `OnUpdate`.
+- `GlobalEvents.OnLateUpdate` does fire on a dedicated server (tested: Joyride moves a creature hanging from an excavator there). If your late handler is only for visuals and you skip it on servers, a pose you start or hold must also run from `OnUpdate` there.
 - `_logEvents` and `_logCrossFades` on the replicator make the game write every one of them to the player log.
 
 ## Walking with the game's path finding
@@ -117,7 +117,7 @@ var mine = actor._activeActionInstance?.Pointer; // still walking while the acto
 - **Caves and bunkers**: `ws.SetAreaMask(area)` and, on the live actor, `SetNavGraphMask(VailWorldSimulation.Instance().GetNavGraphMaskForArea(area, false))`. A player's own area is `Sons.Areas.CaveEntranceManager.CurrentAreaMask` (each client has to tell the host). **It can be stale**: it changes at cave mouths, and dying or a teleport skips those, so somebody on a meadow still counts as underground and actors with that area can't be seen. Check it against the ground: higher than 1.5 m below the terrain is outside.
 - **It may refuse to bring one back** next to a player's base. After ~3 s in range without a body: `VailWorldSimulation.Instance().ConvertToRealActor(ws, out _, null, false, false)`.
 - **Room for more**: held actors count towards how many the game keeps active. Raise `_actorPools._maxCannibals` / `_maxMuddies` / `_maxCreepies` by the number you hold (keep the originals), or the island gets emptier with every captive.
-- **Beds and seats**: `EnableController(false)`, then `SetPositionAndRotation(at, turn, true)` + `_moveState.ClearFalling()` every `LateUpdate` (a server has no late update: do it in the tick there). `_visualRoot.localPosition = default` each frame, or the ground alignment pulls a sleeper down to the floor under the bed.
+- **Beds and seats**: `EnableController(false)`, then `SetPositionAndRotation(at, turn, true)` + `_moveState.ClearFalling()` every `LateUpdate` (on a dedicated server too: if your late handler is skipped there, do it in the tick). `_visualRoot.localPosition = default` each frame, or the ground alignment pulls a sleeper down to the floor under the bed.
 - **A gesture moves the body**: kneeling, hammering and stirring have root motion of their own, and after a minute the worker stands a metre away, or on the table. Hold it on its spot in the same way while it works. Not where somebody else stands already.
 - **Traps** leave them alone: prefix `BaseTrapController.OnTrapTriggered`. **Never** hook `BaseTrapController.IgnoreActor`: its code is shared with hundreds of other methods ([05](../05-il2cpp-gotchas.md#merged-functions)).
 - Lookups: `actor.GetWorldSimActor()` instead of `FindWorldActor(id)` (a search through everything on the island), `VailActorManager.FindActiveActor(type)` is cheap, `GetActiveActors()` is not ([08](../08-performance.md#measured-costs-redloader-086-a-normal-save)).

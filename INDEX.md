@@ -46,6 +46,7 @@ To see a technique inside a complete, published mod, use [13#find-a-technique](r
 - `ConfiguredPatcher`, patches toggled by a setting, `UnpatchAll` removed my attribute patches (`UnpatchSelf`) → [05#patches-toggled-from-settings-configuredpatcher](references/05-il2cpp-gotchas.md#patches-toggled-from-settings-configuredpatcher)
 - wait a frame, `RunCoro`, coroutines → [05#coroutines](references/05-il2cpp-gotchas.md#coroutines)
 - crash minutes into a session, GC-freed reference, ~42 GB `TempOverflow`, `UnityEventBase.PrepareInvoke`, `ClassInjector` → [05#injected-classes-classinjector](references/05-il2cpp-gotchas.md#injected-classes-classinjector)
+- a start that sometimes freezes or dies, "Fatal error in GC", "Collecting from unknown thread", `Task.Run` or `new Thread` that calls the game, `dotnet-stack` on a frozen game → [05#threads-of-your-own](references/05-il2cpp-gotchas.md#threads-of-your-own)
 - Harmony patch never fires, works for players but not on a dedicated server (another build, other methods inlined), inlined method, `__args` crash, prefix/postfix only → [05#harmony](references/05-il2cpp-gotchas.md#harmony)
 - patch fires for methods you never patched, a hook called thousands of times or with nonsense arguments, server crash from `IgnoreActor`, merged function bodies, `SharedBodies.Report` → [05#merged-functions](references/05-il2cpp-gotchas.md#merged-functions)
 - live probe patches pile up, `UnpatchID` → [05#harmony-in-hot-reloaded-probes](references/05-il2cpp-gotchas.md#harmony-in-hot-reloaded-probes)

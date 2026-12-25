@@ -2,7 +2,7 @@
 
 Players knock down cannibals, bind them with rope, lead them on a leash, tie them up, feed them and break their will. Broken captives become thralls that follow, guard, fight and work. At an altar a player founds a colony: thralls get beds, trades and hours of the day, and the place grows through five levels with twelve kinds of buildings, things to learn, sacrifices, journeys and graves. Up to four colonies per game, each with its own player leaders.
 
-**Repo** [ChoqueCastroLD/sotf-captives](https://github.com/ChoqueCastroLD/sotf-captives) · **Version** 2.0.0 · **Multiplayer** every player needs it, and so does a dedicated server. Host-authoritative: the host (or the server) simulates everyone, clients mirror small packets and send requests.
+**Repo** [ChoqueCastroLD/sotf-captives](https://github.com/ChoqueCastroLD/sotf-captives) · **Version** 2.0.1 · **Multiplayer** every player needs it, and so does a dedicated server. Host-authoritative: the host (or the server) simulates everyone, clients mirror small packets and send requests.
 
 It is a big mod (43 C# files, 15,000 lines): find the technique here, then open only that file.
 
@@ -185,7 +185,7 @@ The general rules behind these: [multiplayer](../07-multiplayer.md#packet-size-l
 | Technique | Where | How it works |
 |---|---|---|
 | Many thinkers | [`Captive.cs`](https://github.com/ChoqueCastroLD/sotf-captives/blob/main/Captive.cs) `Tick`; [`Camp.cs`](https://github.com/ChoqueCastroLD/sotf-captives/blob/main/Camp.cs) `Tick`, `Society` | Each captive has its own next time (0.045 s, 0.1 s in a fight), looks around at most twice a second, and shared work (friends, places in line) runs every 3 s for everyone. 40 people cost ~0.75-1 ms per frame. |
-| Nothing compiles during play | [`Captives.cs`](https://github.com/ChoqueCastroLD/sotf-captives/blob/main/Captives.cs) `Ahead` | Every method of the mod and what it calls is prepared on a low-priority thread at the title screen ([how](../08-performance.md#first-use-stutter)). |
+| Nothing compiles during play | [`Captives.cs`](https://github.com/ChoqueCastroLD/sotf-captives/blob/main/Captives.cs) `Ahead` | Every method of the mod and what it calls is prepared on the main thread, 3 ms of each frame while the title and loading screens are up ([how](../08-performance.md#first-use-stutter)). 2.0.0 did it on a thread, which could stop the game while it started ([why](../05-il2cpp-gotchas.md#threads-of-your-own)). |
 | Errors once | [`Captives.cs`](https://github.com/ChoqueCastroLD/sotf-captives/blob/main/Captives.cs) `Safe`, `Once` | Ticks and hooks are wrapped; each distinct error is logged once. |
 | Debug commands | [`Captives.cs`](https://github.com/ChoqueCastroLD/sotf-captives/blob/main/Captives.cs) `Status`, `ColoniesCommand`, `RemoveColonyCommand` | `captives` prints every record; `colonies` and `removecolony` do what the chat commands do. |
 

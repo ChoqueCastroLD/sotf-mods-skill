@@ -185,6 +185,7 @@ Testing ([the test loop](#the-test-loop)):
 - [ ] Another language (then restore it).
 - [ ] Mod settings changed at runtime.
 - [ ] `Latest.log` clean of your exceptions after a 10–15 minute session (GC-related crashes show up late, [05](05-il2cpp-gotchas.md#injected-classes-classinjector)).
+- [ ] If the mod uses a thread or changed what it does at startup: start the game a dozen times in a row (hidden) and check that it gets to the title and still reacts each time. A crash that needs the garbage collector at one exact moment doesn't show in one start ([05](05-il2cpp-gotchas.md#threads-of-your-own)).
 - [ ] SDK GC workarounds applied if you use `SetupObjectAsCraftingNode` (custom blueprints) or `ItemBuilder.AddInventoryItem` ([05](05-il2cpp-gotchas.md#injected-classes-classinjector)).
 - [ ] No measurable frame cost while the feature is idle, no periodic stutter: frame time with the feature active vs mod removed ([08](08-performance.md#measuring-frame-time-and-hitches)).
 

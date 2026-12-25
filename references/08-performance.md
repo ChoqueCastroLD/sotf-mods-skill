@@ -103,27 +103,36 @@ A game running in the background (a dev instance without focus) is capped at abo
 
 ## First-use stutter
 
-.NET compiles a method the first time it runs. The first time a player opens your menu, builds your structure or starts a fight, dozens of methods compile in one frame, which is felt as a hitch even though the same thing is instant afterwards. Compile everything ahead on a thread at the title screen *(tested: SP, host + client, dedicated server; Captives 2.0 `Captives.cs` `Ahead`)*:
+.NET compiles a method the first time it runs. The first time a player opens your menu, builds your structure or starts a fight, dozens of methods compile in one frame, which is felt as a hitch even though the same thing is instant afterwards. Compile everything ahead **on the main thread**, a few milliseconds of each frame while the title and loading screens are up *(Captives 2.0.1, `Captives.cs` `Ahead`: 4,294 methods in 1.3-1.6 s, spread over ~400 frames, longest slice 16-28 ms, done about 14 s after the title appears)*:
 
 ```csharp
-new Thread(() =>
+static IEnumerator Ahead()                       // Ahead().RunCoro() in OnSdkInitialized; not needed on a dedicated server
 {
+    var clock = Stopwatch.StartNew();
     foreach (var type in AccessTools.GetTypesFromAssembly(typeof(MyMod).Assembly))
     {
         if (type.ContainsGenericParameters) continue;
         foreach (var m in type.GetMethods(AccessTools.allDeclared))
-            try
+        {
+            Prepare(m);                          // ours
+            foreach (var x in Calls(m))          // and what it calls: the interop wrappers
             {
-                Prepare(m);                                   // ours
-                if (m.GetMethodBody() != null)                // and what it calls: the interop wrappers
-                    foreach (var x in PatchProcessor.ReadMethodBody(m)) Prepare(x.Value as MethodBase);
+                if (clock.ElapsedMilliseconds >= 3)
+                {
+                    yield return null;
+                    if (_inWorld) yield break;   // the rest compiles when it is needed
+                    clock.Restart();
+                }
+                Prepare(x);
             }
-            catch { }
+        }
     }
-}) { IsBackground = true, Priority = ThreadPriority.BelowNormal }.Start();
+}
 ```
 
-`Prepare` skips abstract methods and open generics and calls `RuntimeHelpers.PrepareMethod(m.MethodHandle, typeHandles)`, where `typeHandles` are the generic arguments of the type and the method. It runs nothing, so it is safe before the game has started.
+- `Prepare` skips abstract methods, open generics and what it has already done, and calls `RuntimeHelpers.PrepareMethod(m.MethodHandle, typeHandles)`, where `typeHandles` are the generic arguments of the type and the method.
+- `Calls` is `PatchProcessor.ReadMethodBody(m)`, the `Value`s that are a `MethodBase`, inside a `try`; nothing for a method without a body.
+- **Never on a thread of your own.** Captives 2.0.0 did it that way and passed every test, then one start froze: `ReadMethodBody` makes Harmony ask the game about its types, and the game dies when its garbage collector has to run on a thread it doesn't know ([05](05-il2cpp-gotchas.md#threads-of-your-own)).
 
 ## Load time
 

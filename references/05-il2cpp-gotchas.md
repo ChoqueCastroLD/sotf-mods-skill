@@ -1,7 +1,7 @@
 # 05. Il2Cpp interop, Harmony and known traps
 
 Read when: code compiles but crashes or misbehaves in game (`InvalidCastException`, `==` on game objects, delegates, `Method unstripping failed`), writing a Harmony patch or one that never fires, using `ClassInjector`, or the game dies natively with no managed exception.
-Sections: [How the wrappers behave](#how-the-wrappers-behave), [Delegates and events](#delegates-and-events), [Coroutines](#coroutines), [Injected classes (ClassInjector)](#injected-classes-classinjector), [Harmony](#harmony), [Finding types at runtime](#finding-types-at-runtime), [Other traps (all observed)](#other-traps-all-observed), [Native crashes](#native-crashes)
+Sections: [How the wrappers behave](#how-the-wrappers-behave), [Delegates and events](#delegates-and-events), [Coroutines](#coroutines), [Injected classes (ClassInjector)](#injected-classes-classinjector), [Harmony](#harmony), [Finding types at runtime](#finding-types-at-runtime), [Other traps (all observed)](#other-traps-all-observed), [Threads of your own](#threads-of-your-own), [Native crashes](#native-crashes)
 
 The game is IL2CPP: its code is native and you talk to it through generated C# wrappers (Il2CppInterop, in `_RedLoader/Game`). Most "it compiles but crashes" bugs come from forgetting that.
 
@@ -149,6 +149,16 @@ SDK, multiplayer and test traps live in their own files: registering twice, `IOn
 | Static fields of a `partial class` that depend on each other across files | the initialisers run in file order, which nobody promises: one reads another that is still null, only in some builds | lazy properties (`_x ??= Make()`) or one explicit `Init()` |
 | `actor.transform`, `actor._moveState` and other getters in a tick | each call makes a new wrapper; with 40 actors that is steady garbage | read once when you take the actor and keep it |
 | Setting `outlineWidth` on a `TextMeshProUGUI` made in code | `NullReferenceException` (its material is not ready) | put the text on a dark plate, or set the outline later on a material copy |
+
+## Threads of your own
+
+A `Thread` or `Task.Run` of yours may only do pure .NET work: `System.Numerics`, `MathF`, arrays, files, zips, web requests. Any call into the game from it is a crash waiting for its moment: Il2Cpp calls can allocate, and when that allocation starts a garbage collection, the collector finds itself on a thread it doesn't know and ends the game with an error box: `Fatal error in GC`, `Collecting from unknown thread`. In a hidden window or on a server nobody sees the box, and it looks like a freeze.
+
+- The collector has to run on exactly that call, so it passes all tests and then strikes at random. *(Captives 2.0.0: found by chance, after dozens of clean starts.)*
+- Calls into the game that don't look like one: `UnityEngine.Vector3`/`Mathf`/`Color` maths, `==` on game types, a static field of yours whose initialiser calls Unity, and **Harmony's reflection** (`PatchProcessor.ReadMethodBody`, `PatchManager.GetMethodPatcher`: the loader's Il2Cpp support asks the game about every type).
+- Setting the fields of a struct (`new Vector3 { x = 1, y = 2, z = 3 }`) and reading a `.Count` of a managed list are fine.
+- Finding it in a frozen game: `dotnet tool install -g dotnet-stack`, then `dotnet-stack report -p <pid>`. Your method under `Thread.StartCallback` with an `Il2Cpp...` frame on top is the culprit.
+- Work that needs the game goes on the main thread in slices of a few milliseconds ([08](08-performance.md#load-time)).
 
 ## Native crashes
 

@@ -103,3 +103,16 @@ From Modern UI (mod 363), tested in game. Keep the game's buttons, dropdowns and
 - 16 locales: `cs de en es fi fr it ja ko pl pt ru sv tr zh zh-Hant`. Current: `LocalizationSettings.SelectedLocale?.Identifier.Code`. Look up the exact code, then `code.Split('-')[0]`, then English.
 - Titles set with `LocalizationTools.ItemsTable.AddEntry` must be set again when the language changes. Keep `_name` in English.
 - **Setting `LocalizationSettings.SelectedLocale` writes a PlayerPref shared by every copy of the game on the PC** (`HKCU\Software\Endnight\SonsOfTheForest\selected-locale_h3890535593`). A test that switches language must switch it back and call `PlayerPrefs.Save()`.
+
+### Translating a whole mod
+
+Worked example: Captives Colonies 2.1.0, `Lang.cs` + `Assets/Words.txt` (https://github.com/ChoqueCastroLD/sotf-captives).
+
+- **Translate only on the way to the screen.** Saves, network messages and comparisons stay English, so players with different languages share a world, and each client translates what the server sends. Give messages with names or numbers a pattern (`{1} is hungry`) instead of building sentences from translated parts.
+- **Language change while playing**: `LocalizationSettings.Instance.add_OnSelectedLocaleChanged(...)`. Apply it a couple of frames later, then set every text the game copied: prompts, blueprint titles, settings page. A dedicated server has no use for any of it.
+- **Settings page**: call `SettingsRegistry.CreateSettings(...)` again to rebuild it with translated labels.
+- **Names of the game's items**: take the key from `ItemById(id)._uiData._translationKey` and look it up in `ItemsTable`. A guessed `I_<id>` misses weapons, among others. Use the same official names in your own sentences.
+- **Blueprints**: the SDK derives the localization key from `_displayName`. A translated name changes the key (a Chinese one gives an empty key). Keep `_displayName` English and set the table entry instead.
+- **Fonts**: Kelvin's handwriting font has Chinese characters in its table with blank glyphs, so `HasCharacter` says yes and nothing shows. Switch the notepad to the game's NotoSans SC/TC fonts for `zh`/`zh-Hant`, and look at a screenshot.
+- **Length**: French, Spanish and Portuguese run longer than English. Check the longest row of every page and button in each language.
+- **Find what is missing**: in a debug build, collect every text that had no translation, then run all the texts the mod can produce through the translator.

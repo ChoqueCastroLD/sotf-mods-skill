@@ -33,6 +33,8 @@ Worked example: Drones 1.1.6, `Eyes.cs` (https://github.com/ChoqueCastroLD/sotf-
 ## Input
 
 - Game actions: `Sons.Input.InputSystem.InputMapping.@default.PrimaryAction` (left mouse), `.SecondaryAction` (right), `.Take` (press E), `.Open` (hold E), `.Reload`... Use `WasPerformedThisFrame()`, `IsPressed()`, `WasPressedThisFrame()`, `WasReleasedThisFrame()`, and check `LocalPlayer.IsInWorld`.
+- **`.Take` carries a `Tap(duration=0.39)` interaction**: `WasPerformedThisFrame()` only comes on the release of a quick tap, so a slower press does nothing at all. For your own prompts follow `IsPressed()` yourself: remember what was offered when the key went down, act when it comes up, ignore a press that began with nothing offered or with a menu open.
+- **Share the key with the game**: before offering something at a place, check `Sons.Gameplay.Grabber.Grabber.FocusedItemGO`. If the game has a log or an item in focus, offer nothing, or one press picks it up *and* runs your action. Skip focus on `VailActor`s and `StructureElement`s if those are what your prompt is about.
 - Reading the game's own actions respects the player's rebinding. Prefer them over raw keys.
 - Default keys worth knowing: `Crouch` is **Left Ctrl** (not C), `Run` is Shift, `Jump` is Space, `Vertical`/`Horizontal` are W/S and A/D composites (read them with `ReadValue<float>()`).
 - Input states: `Sons.Input.InputSystem.GetState/SetState(InputState, bool)` (`Menu`, `Locked`, `StructureCrafting`, `Console`...).

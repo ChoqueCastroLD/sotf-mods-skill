@@ -111,7 +111,7 @@ Break a bunker 3D printer for parts, take its laptop, and rebuild a working 3D p
 
 | Technique | Where | How it works |
 |---|---|---|
-| **Notable gotchas solved** | [`Printers.cs`](https://github.com/ChoqueCastroLD/bringtheprinter/blob/main/Printers.cs) `Printers.Dedupe`, `Printers.Sound`, `Printers.Clear` | Other mods that add printable items in `Laptop.Start` add them again to clones of a laptop whose `Start` already ran, so `Dedupe` removes duplicate ids and destroyed entries from `_availableBlueprints` and clamps `_currentBlueprintIndex`. The `Electrical_Pulse` FMOD one-shot is cut after 1.5 s with `EventInstance.stop(STOP_MODE.ALLOWFADEOUT)`, and all static state is reset on `SdkEvents.OnSonsSceneInitialized` when the scene is `ESonsScene.Title`. |
+| **Notable gotchas solved** | [`Printers.cs`](https://github.com/ChoqueCastroLD/bringtheprinter/blob/main/Printers.cs) `Printers.Dedupe`, `Printers.Sound`, `Printers.Clear` | Other mods that add printable items in `Laptop.Start` add them again to clones of a laptop whose `Start` already ran, so `Dedupe` removes duplicate ids and destroyed entries from `_availableBlueprints` and clamps `_currentBlueprintIndex`. The `Electrical_Pulse` FMOD one-shot is cut after 1.5 s with `EventInstance.stop(STOP_MODE.ALLOWFADEOUT)`, and all static state is reset on `SdkEvents.OnSonsSceneInitialized` for every scene but `ESonsScene.Game`. |
 
 ## Debug commands
 

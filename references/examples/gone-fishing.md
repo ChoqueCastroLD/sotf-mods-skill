@@ -24,7 +24,7 @@ Craft an improvised fishing rod with a golf-ball bobber, cast it into lakes, riv
 
 | Technique | Where | How it works |
 |---|---|---|
-| **Setup**: idempotent mod lifecycle | [`GoneFishing.cs`](https://github.com/ChoqueCastroLD/sotf-gone-fishing/blob/main/GoneFishing.cs) `GoneFishing` ctor, `Setup`, `OnGameStart` | The ctor sets `HarmonyPatchAll = true`, which auto-applies the nested `[HarmonyPatch]` classes. A one-shot `Setup()` is called from `OnSdkInitialized`, `OnBeforeLoadSave` and `OnGameStart` and registers the items, the save, the packet and the tick hooks; `SdkEvents.OnSonsSceneInitialized` with `ESonsScene.Title` resets rod state, save data and remote anglers. |
+| **Setup**: idempotent mod lifecycle | [`GoneFishing.cs`](https://github.com/ChoqueCastroLD/sotf-gone-fishing/blob/main/GoneFishing.cs) `GoneFishing` ctor, `Setup`, `OnGameStart` | The ctor sets `HarmonyPatchAll = true`, which auto-applies the nested `[HarmonyPatch]` classes. A one-shot `Setup()` is called from `OnSdkInitialized`, `OnBeforeLoadSave` and `OnGameStart` and registers the items, the save, the packet and the tick hooks; `SdkEvents.OnSonsSceneInitialized` for every scene but `ESonsScene.Game` resets rod state, save data and remote anglers. |
 
 ## Items
 

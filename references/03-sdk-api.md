@@ -28,7 +28,7 @@ public class MyMod : SonsMod
 | `OnInitializeMod()` | early, no game objects yet | config entries |
 | `OnSdkInitialized()` | **once**, when the SDK is ready on the title screen. **Not called on a dedicated server** ([07](07-multiplayer.md#dedicated-servers)) | register items, sounds, saves, packets, UI |
 | `OnGameStart()` | **every** time a world is loaded, the player exists | per-session setup that needs `LocalPlayer` |
-| `OnSonsSceneInitialized(ESonsScene)` | each Sons scene (`Title`, `Loading`, `Game`) | reset state on `Title` |
+| `OnSonsSceneInitialized(ESonsScene)` | each Sons scene (`Title`, `Loading`, `Game`) | reset state on `Title` **and** `Loading` (`scene != ESonsScene.Game`) |
 | `OnSceneWasLoaded/Initialized/Unloaded(int, string)` | raw Unity scenes | rarely needed |
 
 `HarmonyPatchAll = true` applies every `[HarmonyPatch]` class in the assembly.
@@ -161,7 +161,7 @@ public class MyMod : SonsMod, ICustomSaveable<MyMod.Data>
 - Data is JSON (`LoaderUtils.JsonSerialize`, a Newtonsoft fork) inside the save's `SaveData.zip` as `ModSaveData.json`. Store plain types (floats, ints, strings, lists, nested classes). `Vector2`, `Vector3`, `Vector4`, `Quaternion` and `Color` work too: `LoaderUtils.JsonSerializerSettings` registers converters for them *(checked in the SDK)*, and you can pass those settings to `JsonConvert` for your own JSON files. Unity objects (GameObject, Component) do not. Never store Bolt ids ([07](07-multiplayer.md#timing-differences-you-will-hit)).
 - Don't key saved data by world position (`Dictionary<Vector3, ...>`): a float that drifts by an epsilon no longer matches. Use your own ids, or match positions with a tolerance.
 - Add a `Version` field and migrate old data on load instead of discarding it. Accept missing or older data: removing or downgrading your mod must not corrupt a save. Never rename `Name` after release ([12](12-maintenance.md#versioning)).
-- `Load` is only called when the save contains data for your `Name`. **Reset your state** when you go back to the title screen (`OnSonsSceneInitialized(ESonsScene.Title)`), or data from the last world leaks into a new game.
+- `Load` is only called when the save contains data for your `Name`. **Reset your state** in `OnSonsSceneInitialized` whenever `scene != ESonsScene.Game`, or data from the last world leaks into a new game. `Title` alone misses two paths: "new game" on the death screen (`DeadScreenMenu.StartNewGame`) and loading a save from the death screen or the pause menu both go straight to `Loading`. `Load` runs after `Game`, so the reset never wipes loaded data.
 - Store in `Load`, apply later: `Load` only keeps the data; objects pick up their entry when they appear (in their `Awake`), with one more pass in `AfterLoadSave` for those that already exist. To rebuild once the world is live, `SdkEvents.OnInWorldUpdate.Subscribe(FirstInWorld, 0, unsubscribeOnFirstInvocation: true)` *(from Toni Macaroni's mods, not tested in game)*; it never fires on a dedicated server, so use the `OnUpdate` pattern there ([07](07-multiplayer.md#dedicated-servers)).
 - In multiplayer, host-owned world data must **skip `Load` on clients** (the `BoltNetwork.isClient` check above): coop clients have their own save that holds every `ICustomSaveable`. Details: [07](07-multiplayer.md#saves-in-multiplayer).
 

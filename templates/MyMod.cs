@@ -50,7 +50,7 @@ public class MyMod : SonsMod, ICustomSaveable<MyMod.Data>, IOnBeforeLoadSaveRece
         GlobalEvents.OnUpdate.Subscribe(Tick);
         SdkEvents.OnSonsSceneInitialized.Subscribe(scene =>
         {
-            if (scene == ESonsScene.Title) _state = new Data();
+            if (scene != ESonsScene.Game) _state = new Data(); // also Loading: a new game from the death screen skips the title
         });
     }
 

@@ -255,7 +255,7 @@ Three timing facts that cause most early bugs:
 
 - **`LocalPlayer.IsInWorld` is false** while the inventory, the blueprint book or a menu is open, during cutscenes (the intro lasts about 45 s) and after death. Logic that must keep running (timers, machines) can't depend on it.
 - **`OnSdkInitialized` never runs on a dedicated server**, because a server has no title screen. Put your registration in a `Setup()` method that does nothing the second time, and call it from `OnSdkInitialized`, `OnBeforeLoadSave` and `OnGameStart`.
-- **Static fields survive** going back to the title screen and loading another world. Reset them in `OnSonsSceneInitialized(ESonsScene.Title)`, or data from one world leaks into the next.
+- **Static fields survive** going back to the title screen and loading another world. Reset them in `OnSonsSceneInitialized` for every scene but `ESonsScene.Game`, or data from one world leaks into the next. `Title` alone is not enough: "new game" on the death screen and loading a save from the death screen or the pause menu go straight to `Loading`.
 
 The skeleton in [`templates/MyMod.cs`](templates/MyMod.cs) shows all three: an idempotent `Setup()`, a reset on the title screen, a save and an update loop that runs four times per second and can't crash the game.
 

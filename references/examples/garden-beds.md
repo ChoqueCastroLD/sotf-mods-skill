@@ -111,7 +111,7 @@ Craft a stone or steel hoe to till grassy ground into garden beds, water them (f
 
 | Technique | Where | How it works |
 |---|---|---|
-| **Performance** · One throttled update, caches filled by hooks | [`GardenBeds.cs`](https://github.com/ChoqueCastroLD/sotf-garden-beds/blob/main/GardenBeds.cs) `GardenBeds.Tick`; [`Soil.cs`](https://github.com/ChoqueCastroLD/sotf-garden-beds/blob/main/Soil.cs) `Soil.Tick`; [`Compost.cs`](https://github.com/ChoqueCastroLD/sotf-garden-beds/blob/main/Compost.cs) `Bins.Tick`, `Pot.Tick` | There is one `RedLoader.GlobalEvents.OnUpdate` subscriber: soil runs every 5 s and bin upkeep every 2 s, per-frame work returns early when there are no bins or no compost, beds and rain catchers come from Harmony hooks instead of scene scans, and each exception message is logged only once. All static state is cleared on `SdkEvents.OnSonsSceneInitialized` with `ESonsScene.Title`. |
+| **Performance** · One throttled update, caches filled by hooks | [`GardenBeds.cs`](https://github.com/ChoqueCastroLD/sotf-garden-beds/blob/main/GardenBeds.cs) `GardenBeds.Tick`; [`Soil.cs`](https://github.com/ChoqueCastroLD/sotf-garden-beds/blob/main/Soil.cs) `Soil.Tick`; [`Compost.cs`](https://github.com/ChoqueCastroLD/sotf-garden-beds/blob/main/Compost.cs) `Bins.Tick`, `Pot.Tick` | There is one `RedLoader.GlobalEvents.OnUpdate` subscriber: soil runs every 5 s and bin upkeep every 2 s, per-frame work returns early when there are no bins or no compost, beds and rain catchers come from Harmony hooks instead of scene scans, and each exception message is logged only once. All static state is cleared on `SdkEvents.OnSonsSceneInitialized` for every scene but `ESonsScene.Game`. |
 
 ## Gotchas (Il2Cpp / MP)
 

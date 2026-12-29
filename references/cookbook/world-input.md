@@ -20,6 +20,16 @@ Sections: [World queries](#world-queries) · [Input](#input)
 - Objects that are not active (props switched off by distance, unused prefabs in the scene) are missed by `FindObjectsOfType`. Use `Resources.FindObjectsOfTypeAll<Transform>()` **once**, filtered by `gameObject.scene` (assets have no valid scene) and name, then cache ([08](../08-performance.md)).
 - Time: `VailWorldSimulation.TimeInHours` (host only; on a client `Sons.Environment.TimeOfDayHolder.GetTimeOfDay()`). Seasons are 5 days; `SeasonsManager.LockSeason(s)`, restore with `LockSeason(prev); UnlockSeason()`.
 
+## The viewpoint: remote cameras, drones
+
+Worked example: Drones 1.1.6, `Eyes.cs` (https://github.com/ChoqueCastroLD/sotf-drones). Tested in single player and as a guest on a dedicated server.
+
+- The game shows scenery and wakes up creatures around **one point**, `Endnight.Utilities.ActiveWorldLocation`, normally the player. A camera of your own far away sees camps without tents (`CannibalVillage.ActiveDistance` is 220 m, their smoke shows from much further), billboard trees and no creatures.
+- Move the point while your camera is on, as the game's free camera does: `ActiveWorldLocation.RegisterCamera(cam)` + `SetTarget(cam.transform)`, and afterwards `RemoveTarget(cam.transform)` + `UnregisterCamera(cam)`. The player still counts as a player, so enemies near the body stay awake.
+- Grass has its own camera: set `GrassManager.GetInstance().Cam` and `.CamTransform`, then put the old one back.
+- **Multiplayer: creatures live on the host**, which only wakes them near players and `Sons.Player.PlayerViewLocation` components (area mask 0 = outdoors). For a guest's camera, send the host a message and let it move an object with that component. Works on a dedicated server; drop it when the guest leaves or goes quiet.
+- What the body stands on may be unloaded meanwhile: hold its height until there is ground under it again.
+
 ## Input
 
 - Game actions: `Sons.Input.InputSystem.InputMapping.@default.PrimaryAction` (left mouse), `.SecondaryAction` (right), `.Take` (press E), `.Open` (hold E), `.Reload`... Use `WasPerformedThisFrame()`, `IsPressed()`, `WasPressedThisFrame()`, `WasReleasedThisFrame()`, and check `LocalPlayer.IsInWorld`.

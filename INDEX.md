@@ -108,6 +108,7 @@ To see a technique inside a complete, published mod, use [13#find-a-technique](r
 - `MeshOutliner` outline, Shapes `Disc` / `Line`, PathCreator / `BezierPath`, debug markers → [cookbook/sound-vfx#debug-and-highlight-visuals](references/cookbook/sound-vfx.md#debug-and-highlight-visuals)
 - HDRP Bloom / post-processing, `VolumeProfile.TryGet`, `Override`, sun light, ocean fog, grass density / distance, tree billboards → [cookbook/sound-vfx#post-processing-and-atmosphere](references/cookbook/sound-vfx.md#post-processing-and-atmosphere)
 - water level, waves (Crest), ground height, terrain, grass, time of day, seasons, snow, raycasts → [cookbook/world-input#world-queries](references/cookbook/world-input.md#world-queries)
+- remote camera or drone shows no tents, creatures or grass far from the player, `ActiveWorldLocation`, `PlayerViewLocation`, `GrassManager.Cam` → [cookbook/world-input#the-viewpoint-remote-cameras-drones](references/cookbook/world-input.md#the-viewpoint-remote-cameras-drones)
 - hide world decor, `DistanceActivatedGroup._targetGameObjects`, `ActiveWorldLocation` → [cookbook/world-input#world-queries](references/cookbook/world-input.md#world-queries)
 - keys, mouse, gamepad, input actions → [cookbook/world-input#input](references/cookbook/world-input.md#input)
 - own `InputAction` with a binding path, hotkey fires while the console, chat or a menu is open (`Take.enabled`), legacy `Input.GetKeyDown` → [cookbook/world-input#input](references/cookbook/world-input.md#input)

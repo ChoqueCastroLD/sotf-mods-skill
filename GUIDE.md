@@ -507,7 +507,7 @@ SonsSdk includes **SUI**, a UI toolkit for panels and settings, and you can also
 
 ### 8.13 NPCs: armour, weapons and sleep
 
-- Cannibal armour lives in `NpcArmourSystem._armourSlots`. Show pieces one by one from the first tier that has a model, and never reset with `SetArmorLevel`, which removes the pieces already worn. A piece can break without any health lost, so hook `BreakArmorSlot` if you count pieces.
+- Cannibal armour lives in `NpcArmourSystem._armourSlots`. Show pieces one by one, choosing the tier by its model name (the first one is leaf, which stops nothing), and never reset with `SetArmorLevel`, which removes the pieces already worn. A piece can break without any health lost, so hook `BreakArmorSlot` if you count pieces.
 - A weapon in an NPC's hand is an item model under the hand bone. It streams in with colliders: remove them a second later. Each model needs its own rotation.
 - The give-item bag only shows items that have a slot in it (for melee weapons, just the crafted axe and club). Offer a second way for other items, such as the one in the player's hand.
 - To let the player sleep next to friendly NPCs, patch `VailActorManager.IsPlayerInCombatInternal` and `NearEnemyCheck.StartInterruptCheck` (`SleepingManager.InCombat` is dead code: see `references/cookbook/npcs.md`).
